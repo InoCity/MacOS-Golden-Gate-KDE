@@ -678,3 +678,31 @@ def test_unresolved_newer_tahoe_tag_cannot_launch_an_old_pin(tmp_path, monkeypat
     monkeypatch.setattr(bootstrap, 'download', lambda *args: pytest.fail('stale pin selected'))
     with pytest.raises(ValueError, match='Could not verify the published Tahoe v0.70.0'):
         bootstrap.prepare(installer_launch=True)
+
+
+def test_prepare_applies_overlay_and_changes_the_cache_key(tmp_path, monkeypatch):
+    root = wrapper_at(tmp_path, monkeypatch)
+    overlay = root / 'overlay/src/scripts'
+    overlay.mkdir(parents=True)
+    fixed = overlay / 'theme_switch.py'
+    fixed.write_text('fixed v1\n')
+    archive = tahoe_archive(tmp_path, '0.59.4')
+    monkeypatch.setattr(bootstrap, 'latest_tahoe', lambda: None)
+    monkeypatch.setattr(bootstrap, 'download', lambda pin, dest: dest.write_bytes(archive.read_bytes()))
+
+    first = bootstrap.prepare()
+    assert (first / 'src/scripts/theme_switch.py').read_text() == 'fixed v1\n'
+
+    fixed.write_text('fixed v2\n')
+    second = bootstrap.prepare()
+    assert second != first
+    assert (second / 'src/scripts/theme_switch.py').read_text() == 'fixed v2\n'
+
+
+def test_prepare_rejects_symbolic_links_in_overlay(tmp_path, monkeypatch):
+    root = wrapper_at(tmp_path, monkeypatch)
+    overlay = root / 'overlay'
+    overlay.mkdir()
+    (overlay / 'link').symlink_to('/etc/passwd')
+    with pytest.raises(ValueError, match='symbolic link'):
+        bootstrap.prepare()

@@ -35,6 +35,43 @@ TAHOE_REPOSITORY = "lestercorderomurillo/macos-tahoe-liquid-kde"
 GOLDEN_GATE_REPOSITORY = "lestercorderomurillo/macos-golden-gate-liquid-kde"
 
 
+def overlay_files() -> list[Path]:
+    """Regular files installed over the pinned Tahoe source by this fork."""
+    root = ROOT / "overlay"
+    if not root.is_dir():
+        return []
+    files = []
+    for path in sorted(root.rglob("*")):
+        if path.is_symlink():
+            raise ValueError(f"Overlay path must not be a symbolic link: {path.relative_to(root)}")
+        if path.is_file():
+            files.append(path)
+    return files
+
+
+def overlay_recipe(recipe: bytes) -> bytes:
+    """Include fork overlay contents in the prepared-source cache key."""
+    root = ROOT / "overlay"
+    for path in overlay_files():
+        relative = path.relative_to(root)
+        if relative.is_absolute() or ".." in relative.parts:
+            raise ValueError(f"Unsafe overlay path: {relative}")
+        recipe += b"\0overlay\0" + relative.as_posix().encode() + b"\0" + path.read_bytes()
+    return recipe
+
+
+def apply_overlay(checkout: Path) -> None:
+    """Copy this fork's runtime fixes over the prepared Tahoe checkout."""
+    root = ROOT / "overlay"
+    for path in overlay_files():
+        relative = path.relative_to(root)
+        if relative.is_absolute() or ".." in relative.parts:
+            raise ValueError(f"Unsafe overlay path: {relative}")
+        destination = checkout / relative
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(path, destination)
+
+
 def active_prepared(cache: Path) -> set[Path] | None:
     """Older wrappers have no lease; their entry points still run in the source."""
     active = set()
@@ -428,7 +465,7 @@ def prepare(*, lease: bool = False, installer_launch: bool = False, progress=lam
     if discover:
         progress("Checking published Tahoe releases…")
     latest = latest_tahoe() if discover else None
-    recipe = (ROOT / "bootstrap.py").read_bytes()
+    recipe = overlay_recipe((ROOT / "bootstrap.py").read_bytes())
     if not source and update_channel() == "experimental":
         recipe += b"\0experimental"
     files = local_files(source) if source else []
@@ -497,6 +534,7 @@ def prepare(*, lease: bool = False, installer_launch: bool = False, progress=lam
                 checkout = extract_archive(archive, staging / "unpacked")
                 if "version" in pin and (checkout / "VERSION").read_text().strip() != pin["version"]:
                     raise ValueError("Tahoe release archive does not match its version")
+            apply_overlay(checkout)
             apply_defaults(checkout, defaults)
             (checkout / ".golden-gate-startup.json").write_text(
                 json.dumps(startup_manifest(checkout), sort_keys=True) + "\n")
