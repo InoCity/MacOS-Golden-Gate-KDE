@@ -54,7 +54,7 @@ Este projeto personaliza a aparência do seu desktop KDE no Linux. Ele não incl
 
 > [!CAUTION]
 > **Filosofia de atualização contínua**
-> Experimental. Recebe atualizações diárias. As atualizações podem quebrar a compatibilidade. Evite sistemas de produção; [relate problemas aqui](https://github.com/lestercorderomurillo/macos-golden-gate-liquid-kde/issues/new).
+> Experimental. Recebe atualizações diárias. As atualizações podem quebrar a compatibilidade. Evite sistemas de produção.
 
 <br>
 
