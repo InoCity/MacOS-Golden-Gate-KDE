@@ -32,7 +32,8 @@ ENTRY_POINTS = {"install", "uninstall", "installer", "test", "vm"}
 # Entry points that fast-forward this checkout before running.
 UPDATE_ENTRY_POINTS = {"install", "installer"}
 TAHOE_REPOSITORY = "lestercorderomurillo/macos-tahoe-liquid-kde"
-GOLDEN_GATE_REPOSITORY = "lestercorderomurillo/macos-golden-gate-liquid-kde"
+GOLDEN_GATE_REPOSITORY = "InoCity/MacOS-Golden-Gate-KDE"
+GOLDEN_GATE_BRANCH = "main"
 
 
 def overlay_files() -> list[Path]:
@@ -277,6 +278,26 @@ def latest_release(repository: str, *, details: dict | None = None, channel: str
         if len(releases) < 100:
             return best
         page += 1
+
+
+def latest_commit(repository: str, branch: str, *, details: dict | None = None) -> dict | None:
+    """Newest commit on a branch, with its first message line, or None on failure."""
+    try:
+        data = _github(f"{repository}/commits/{branch}")
+        commit = json.loads(data) if data else None
+    except (OSError, ValueError, TypeError) as exc:
+        if details is not None:
+            details["error"] = f"GitHub: {exc}"
+        return None
+    if not isinstance(commit, dict):
+        return None
+    sha = commit.get("sha")
+    if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{40}", sha):
+        return None
+    info = commit.get("commit")
+    message = info.get("message") if isinstance(info, dict) else ""
+    summary = message.splitlines()[0][:320] if isinstance(message, str) and message else ""
+    return {"sha": sha, "summary": summary}
 
 
 def latest_tahoe() -> dict | None:
@@ -580,8 +601,8 @@ def _git(*args: str, root: Path | None = None) -> subprocess.CompletedProcess | 
 def _official_checkout(root: Path, repository: str) -> bool:
     if not (root / ".git").exists():
         return False
-    urls = {f"https://github.com/{repository}", f"git@github.com:{repository}",
-            f"ssh://git@github.com/{repository}"}
+    urls = {f"https://github.com/{repository}".lower(), f"git@github.com:{repository}".lower(),
+            f"ssh://git@github.com/{repository}".lower()}
     # Git expands insteadOf for both queries. Check the origin and the transport
     # the installer will actually use, even when the clone itself uses SSH.
     for args in (("remote", "get-url", "origin"),
@@ -603,6 +624,78 @@ def _clean_checkout(root: Path | None = None) -> bool:
         return False
     status = git("status", "--porcelain", "--untracked-files=all")
     return status is not None and status.returncode == 0 and not status.stdout.strip()
+
+
+def wrapper_update_status(details: dict | None = None) -> dict:
+    """Compare this wrapper checkout with the newest commit on the fork's main."""
+    if details is None:
+        details = {}
+    current = committed_version(ROOT) or (ROOT / "VERSION").read_text().strip()
+    local = _git("rev-parse", "HEAD", root=ROOT)
+    local_commit = local.stdout.strip() if local is not None and local.returncode == 0 else ""
+    remote = latest_commit(GOLDEN_GATE_REPOSITORY, GOLDEN_GATE_BRANCH, details=details)
+    if remote is None:
+        status = {"current": current, "latest": "", "latest_commit": "", "available": False,
+                  "reachable": False, "head_update": True, "update_count": 0,
+                  "missing_releases": []}
+        if details.get("error"):
+            status["error"] = details["error"]
+        return status
+    latest_sha = remote["sha"]
+    latest = latest_sha[:7]
+    available = bool(local_commit) and local_commit != latest_sha
+    status = {"current": current, "latest": latest if available else "",
+              "latest_commit": latest_sha, "available": available, "reachable": True,
+              "head_update": True, "update_count": 1 if available else 0,
+              "missing_releases": [{"version": latest, "summary": remote["summary"]}] if available else []}
+    if remote["summary"]:
+        status["description"] = remote["summary"]
+    return status
+
+
+def update_wrapper_from_main(*, explicit: bool = False) -> bool:
+    """Fast-forward this fork checkout to the newest verified main commit."""
+    if not _official_checkout(ROOT, GOLDEN_GATE_REPOSITORY):
+        if explicit:
+            raise ValueError("Golden Gate: this copy is updated by its package or fork maintainer.")
+        return False
+    details = {}
+    remote = latest_commit(GOLDEN_GATE_REPOSITORY, GOLDEN_GATE_BRANCH, details=details)
+    if remote is None:
+        if explicit:
+            raise ValueError(details.get("error") or "Could not check Golden Gate for updates.")
+        return False
+    target_sha = remote["sha"]
+    local = _git("rev-parse", "HEAD", root=ROOT)
+    current_commit = local.stdout.strip() if local is not None and local.returncode == 0 else ""
+    if current_commit == target_sha:
+        if explicit:
+            print(f"Golden Gate: already at the latest update ({target_sha[:7]}).")
+        return False
+    if not _clean_checkout(ROOT):
+        raise ValueError("Golden Gate: local changes block the update. Save or remove them first.")
+    partial = _git("config", "--get", "remote.origin.partialclonefilter", root=ROOT)
+    filtering = ["--filter=blob:none"] if partial is not None and partial.stdout.strip() == "blob:none" else []
+    fetched = _git("fetch", "--no-tags", *filtering,
+                   f"https://github.com/{GOLDEN_GATE_REPOSITORY}.git",
+                   f"refs/heads/{GOLDEN_GATE_BRANCH}", root=ROOT)
+    if fetched is None or fetched.returncode:
+        reason = fetched.stderr.strip() if fetched is not None and fetched.stderr else "Git unavailable or fetch timed out."
+        raise ValueError(f"Golden Gate: could not fetch updates. {reason}")
+    target = _git("rev-parse", "FETCH_HEAD^{commit}", root=ROOT)
+    commit = target.stdout.strip() if target is not None and target.returncode == 0 else ""
+    if commit != target_sha:
+        raise ValueError("Golden Gate: could not verify the fetched update.")
+    if not _official_checkout(ROOT, GOLDEN_GATE_REPOSITORY):
+        raise ValueError("Golden Gate: checkout changed during the update.")
+    ancestor = _git("merge-base", "--is-ancestor", "HEAD", commit, root=ROOT)
+    if ancestor is None or ancestor.returncode != 0:
+        raise ValueError("Golden Gate: update is not a fast-forward.")
+    merged = _git("merge", "--ff-only", "--no-overwrite-ignore", commit, root=ROOT)
+    if merged is None or merged.returncode:
+        raise ValueError("Golden Gate: could not apply the update.")
+    print(f"Updated Golden Gate to {target_sha[:7]}.", flush=True)
+    return True
 
 
 def _update_checkout(root: Path, repository: str, label: str, *, explicit: bool = False) -> Path | None:
@@ -697,12 +790,16 @@ def update_wrapper(entry: str, args: list[str]) -> None:
     """Update the wrapper independently of an automatically discovered sibling."""
     if not _updates_enabled(entry, args) or os.environ.get("GOLDEN_GATE_UPDATED") == "1":
         return
-    updated = _update_checkout(ROOT, GOLDEN_GATE_REPOSITORY, "Golden Gate")
+    try:
+        updated = update_wrapper_from_main()
+    except ValueError as exc:
+        print(f"Golden Gate: {exc}", file=sys.stderr)
+        return
     if not updated:
         return
     os.environ["GOLDEN_GATE_UPDATED"] = "1"
     try:
-        os.execv(sys.executable, [sys.executable, str(updated / entry), *args])
+        os.execv(sys.executable, [sys.executable, str(ROOT / entry), *args])
     except OSError:
         os.environ.pop("GOLDEN_GATE_UPDATED", None)
         raise
@@ -746,13 +843,16 @@ def main(entry: str = "installer", args: list[str] | None = None) -> int:
                                       reachable=False, managed_externally=True)))
                 return 0
             details = {}
-            latest = (None if (original_no_update or "").lower() == "true" or os.environ.get("GOLDEN_GATE_TAHOE_SOURCE")
-                      else latest_release(GOLDEN_GATE_REPOSITORY, details=details))
-            if latest is None and not details.get("error"):
-                details["error"] = ("Update checks disabled by local configuration." if (original_no_update or "").lower() == "true" or os.environ.get("GOLDEN_GATE_TAHOE_SOURCE") else "Invalid GitHub release response.")
-            print(json.dumps(dict(current=current, latest=latest[1:] if latest else "",
-                                  available=bool(latest and _version(latest) > _version(current)),
-                                  reachable=latest is not None, **details)))
+            if (original_no_update or "").lower() == "true" or os.environ.get("GOLDEN_GATE_TAHOE_SOURCE"):
+                status = dict(current=current, latest="", latest_commit="", available=False,
+                              reachable=False, head_update=True, update_count=0,
+                              missing_releases=[], error="Update checks disabled by local configuration.")
+            else:
+                status = wrapper_update_status(details)
+                status["current"] = current
+                if details.get("error"):
+                    status["error"] = details["error"]
+            print(json.dumps(status))
             return 0
         if entry in UPDATE_ENTRY_POINTS and "--update" in args:
             if args != ["--update"]:
@@ -762,10 +862,9 @@ def main(entry: str = "installer", args: list[str] | None = None) -> int:
             if os.environ.get("GOLDEN_GATE_UPDATED") == "1" and not _official_checkout(ROOT, GOLDEN_GATE_REPOSITORY):
                 raise ValueError("Golden Gate: this copy is updated by its package or fork maintainer.")
             if os.environ.get("GOLDEN_GATE_UPDATED") != "1":
-                updated = _update_checkout(ROOT, GOLDEN_GATE_REPOSITORY, "Golden Gate", explicit=True)
-                if updated:
+                if update_wrapper_from_main(explicit=True):
                     os.environ["GOLDEN_GATE_UPDATED"] = "1"
-                    os.execv(sys.executable, [sys.executable, str(updated / entry), *args])
+                    os.execv(sys.executable, [sys.executable, str(ROOT / entry), *args])
             sibling = implicit_sibling()
             if (sibling / ".git").exists():
                 _update_checkout(sibling, TAHOE_REPOSITORY, "Tahoe", explicit=True)
