@@ -206,8 +206,8 @@ I collaboratori del codice e i giornalisti di emissione in Tahoe e Golden Gate:
 **Prima di avviare il programma di installazione sul tuo PC, provalo in una macchina virtuale con la tua distribuzione e la tua versione di Plasma.**
 
 ```bash
-git clone --filter=blob:none https://github.com/lestercorderomurillo/macos-golden-gate-liquid-kde.git
-cd macos-golden-gate-liquid-kde
+git clone --filter=blob:none https://github.com/InoCity/MacOS-Golden-Gate-KDE.git
+cd MacOS-Golden-Gate-KDE
 ./installer
 ```
 

@@ -215,8 +215,8 @@ Thanks to everyone who contributed code or reported issues across Tahoe and Gold
 **Test the installer in a virtual machine with your distribution and Plasma version before running it on your PC.**
 
 ```bash
-git clone --filter=blob:none https://github.com/lestercorderomurillo/macos-golden-gate-liquid-kde.git
-cd macos-golden-gate-liquid-kde
+git clone --filter=blob:none https://github.com/InoCity/MacOS-Golden-Gate-KDE.git
+cd MacOS-Golden-Gate-KDE
 ./installer
 ```
 

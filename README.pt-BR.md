@@ -209,8 +209,8 @@ Colaboradores de código e pessoas que relatam problemas no Tahoe e Golden Gate:
 **Antes de executar o instalador no seu PC, teste-o em uma máquina virtual com a sua distribuição e versão do Plasma.**
 
 ```bash
-git clone --filter=blob:none https://github.com/lestercorderomurillo/macos-golden-gate-liquid-kde.git
-cd macos-golden-gate-liquid-kde
+git clone --filter=blob:none https://github.com/InoCity/MacOS-Golden-Gate-KDE.git
+cd MacOS-Golden-Gate-KDE
 ./installer
 ```
 

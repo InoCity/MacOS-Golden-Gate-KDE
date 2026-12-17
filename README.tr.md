@@ -206,8 +206,8 @@ Tahoe ve Golden Gate'daki kod katılımcıları ve gazeteci yayınları:
 **Yükleyiciyi bilgisayarınızda çalıştırmadan önce aynı dağıtımı ve Plasma sürümünü kullanan bir sanal makinede deneyin.**
 
 ```bash
-git clone --filter=blob:none https://github.com/lestercorderomurillo/macos-golden-gate-liquid-kde.git
-cd macos-golden-gate-liquid-kde
+git clone --filter=blob:none https://github.com/InoCity/MacOS-Golden-Gate-KDE.git
+cd MacOS-Golden-Gate-KDE
 ./installer
 ```
 

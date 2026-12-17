@@ -206,8 +206,8 @@ Tahoe 和 Golden Gate 的代码贡献者及问题报告者：
 **在自己的电脑上运行安装程序之前，请先在使用相同发行版和 Plasma 版本的虚拟机中测试。**
 
 ```bash
-git clone --filter=blob:none https://github.com/lestercorderomurillo/macos-golden-gate-liquid-kde.git
-cd macos-golden-gate-liquid-kde
+git clone --filter=blob:none https://github.com/InoCity/MacOS-Golden-Gate-KDE.git
+cd MacOS-Golden-Gate-KDE
 ./installer
 ```
 

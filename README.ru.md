@@ -206,8 +206,8 @@
 **Прежде чем запускать установщик на своём ПК, проверьте его в виртуальной машине с тем же дистрибутивом и той же версией Plasma.**
 
 ```bash
-git clone --filter=blob:none https://github.com/lestercorderomurillo/macos-golden-gate-liquid-kde.git
-cd macos-golden-gate-liquid-kde
+git clone --filter=blob:none https://github.com/InoCity/MacOS-Golden-Gate-KDE.git
+cd MacOS-Golden-Gate-KDE
 ./installer
 ```
 

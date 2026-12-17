@@ -206,8 +206,8 @@ Code-medewerkers en journalisten in Tahoe en Golden Gate:
 **Test het installatieprogramma eerst in een virtuele machine met dezelfde distributie en Plasma-versie voordat je het op je pc uitvoert.**
 
 ```bash
-git clone --filter=blob:none https://github.com/lestercorderomurillo/macos-golden-gate-liquid-kde.git
-cd macos-golden-gate-liquid-kde
+git clone --filter=blob:none https://github.com/InoCity/MacOS-Golden-Gate-KDE.git
+cd MacOS-Golden-Gate-KDE
 ./installer
 ```
 

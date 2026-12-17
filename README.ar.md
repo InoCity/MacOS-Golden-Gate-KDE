@@ -206,8 +206,8 @@
 **قبل تشغيل برنامج التثبيت على حاسوبك، اختبره في آلة افتراضية تستخدم التوزيعة نفسها وإصدار Plasma نفسه.**
 
 ```bash
-git clone --filter=blob:none https://github.com/lestercorderomurillo/macos-golden-gate-liquid-kde.git
-cd macos-golden-gate-liquid-kde
+git clone --filter=blob:none https://github.com/InoCity/MacOS-Golden-Gate-KDE.git
+cd MacOS-Golden-Gate-KDE
 ./installer
 ```
 

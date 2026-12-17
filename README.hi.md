@@ -206,8 +206,8 @@ KDE की पारंपरिक सेटिंग खोलने के �
 **अपने पीसी पर इंस्टॉलर चलाने से पहले उसे उसी वितरण और Plasma संस्करण वाली वर्चुअल मशीन में जाँचें।**
 
 ```bash
-git clone --filter=blob:none https://github.com/lestercorderomurillo/macos-golden-gate-liquid-kde.git
-cd macos-golden-gate-liquid-kde
+git clone --filter=blob:none https://github.com/InoCity/MacOS-Golden-Gate-KDE.git
+cd MacOS-Golden-Gate-KDE
 ./installer
 ```
 

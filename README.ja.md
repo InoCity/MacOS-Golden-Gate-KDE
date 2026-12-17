@@ -206,8 +206,8 @@ Plasma が再起動を繰り返す場合は、**全般 → バグを報告** で
 **お使いの PC でインストーラーを実行する前に、同じディストリビューションと Plasma バージョンの仮想マシンでテストしてください。**
 
 ```bash
-git clone --filter=blob:none https://github.com/lestercorderomurillo/macos-golden-gate-liquid-kde.git
-cd macos-golden-gate-liquid-kde
+git clone --filter=blob:none https://github.com/InoCity/MacOS-Golden-Gate-KDE.git
+cd MacOS-Golden-Gate-KDE
 ./installer
 ```
 

@@ -83,8 +83,8 @@ Golden Gate оформлює стільницю KDE Plasma в стилі macOS. 
 Увійдіть у сеанс KDE Plasma 6.6 або новішої версії. Для графічного майстра потрібні Python 3.10 або новішої версії та PyQt6. Для завантаження компонентів потрібен інтернет, а для встановлення системних пакунків — доступ до `sudo`.
 
 ```bash
-git clone --filter=blob:none https://github.com/lestercorderomurillo/macos-golden-gate-liquid-kde.git
-cd macos-golden-gate-liquid-kde
+git clone --filter=blob:none https://github.com/InoCity/MacOS-Golden-Gate-KDE.git
+cd MacOS-Golden-Gate-KDE
 ./installer
 ```
 
