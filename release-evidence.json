@@ -1,0 +1,27 @@
+{
+  "version": "0.112.1",
+  "gallery_commit": "df8ff9cae25fdc95ccd7b4e3912e16f5b8bd6d8c",
+  "scope": "Recommended v0.112.1 addresses a Plasma stall during rapid focus changes and restores the recovery monitor when installation or activation is interrupted.",
+  "checks": [
+    {
+      "command": "Checked successful Tahoe workflow 49997166422, public tag 43cb86ab4a43, source manifest and checker, icon digest, and both downloads of the published archive against SHA-256.",
+      "result": "passed"
+    },
+    {
+      "command": "Ran all 80 Golden Gate wrapper tests and verified 15 source files and the applied edition defaults after ./installer --prepare. Ran 30 selected installer, recovery and wizard tests against staged Tahoe.",
+      "result": "passed"
+    },
+    {
+      "command": "Reused the shared Plasma recovery checks in Tahoe TESTING.md, including the maintainer’s Wayland stall, native menu tests and 110 successful shell probes across 60 focus switches in KDE neon.",
+      "result": "passed"
+    },
+    {
+      "command": "Ran ./installer --check-update, --update and --check-update again from v0.112.0 on Recommended against the local release fixture. Verified the summary, candidate 3c2a2b420361, clean tree, retained channel and no repeat offer.",
+      "result": "passed"
+    }
+  ],
+  "captures": [],
+  "approval": "On 2026-12-17 the maintainer requested a recommended patch release of the verified Plasma fix and asked that verified nonvisual fixes ship without a separate release request.",
+  "coverage_limits": "The upgrade rehearsal used local release metadata and a clean source checkout. Golden Gate ran the prepared source checks in isolation. Desktop validation used the shared Tahoe implementation. A single live stack sample cannot identify the initial trigger of the freeze.",
+  "source_sha256": "db0fba44da8c3ec2b77a282e5e9f0afa7694f572b35496c37c125130964fcd51"
+}
