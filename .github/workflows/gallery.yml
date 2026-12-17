@@ -20,5 +20,9 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
+            echo "Skipping gallery check: no base commit (initial push)."
+            exit 0
+          fi
           git fetch --no-tags --filter=blob:none --depth=1 origin "$BASE"
           python3 .github/scripts/check_gallery.py "$BASE" HEAD
