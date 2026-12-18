@@ -40,7 +40,7 @@ jobs:
           tag="v$(cat VERSION)"
           notes="$RUNNER_TEMP/release-notes.txt"
           summary=$(cat ".github/release-summaries/$tag.txt")
-          printf 'Update summary: %s\n\n[CI results](https://github.com/%s/actions/workflows/test.yml)\n' "$summary" "$GITHUB_REPOSITORY" > "$notes"
+          printf 'Update summary: %s\n' "$summary" > "$notes"
           printf '\n[Fork maintained by InoCity](https://github.com/%s) · [Golden Gate upstream](https://github.com/lestercorderomurillo/macos-golden-gate-liquid-kde) · [License and provenance for %s](https://github.com/%s/blob/%s/LICENSING.md)\n' "$GITHUB_REPOSITORY" "$tag" "$GITHUB_REPOSITORY" "$tag" >> "$notes"
           title="$tag"
           release_flags=(--prerelease --latest=false)
@@ -48,7 +48,8 @@ jobs:
             title="$tag (Recommended)"
             release_flags=(--latest)
           fi
-          printf '\n[Download the shared prebuilt icon ZIP](https://github.com/lestercorderomurillo/macos-tahoe-liquid-kde/releases/download/%s/MacTahoeLiquidKde-Icons.zip)\n' "$tag" >> "$notes"
+          upstream_tag="v$(python3 -c 'import json; print(json.load(open("upstream.json"))["version"])')"
+          printf '\n[Download the shared prebuilt icon ZIP](https://github.com/lestercorderomurillo/macos-tahoe-liquid-kde/releases/download/%s/MacTahoeLiquidKde-Icons.zip)\n' "$upstream_tag" >> "$notes"
           if ! gh release create "$tag" --verify-tag --title "$title" --notes-file "$notes" "${release_flags[@]}"; then
             # A retry can reach an already published release.
             gh release view "$tag" --json isDraft --jq .isDraft | grep -Fxq false

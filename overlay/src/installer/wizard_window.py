@@ -750,7 +750,7 @@ class UpdateHeroCard(QFrame):
         self._fit = None
         self.setObjectName("updateHero")
         self.setMinimumHeight(244)
-        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
 
     def set_fit(self, callback):
         self._fit = callback
@@ -4857,6 +4857,7 @@ class InstallerWindow(OpaqueSurface):
         self.update_note = QLabel("")
         self.update_note.setFont(note_font)
         self.update_note.setWordWrap(True)
+        self.update_note.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
         self.update_note.setTextFormat(Qt.TextFormat.PlainText)
         self.update_note.setStyleSheet("background: transparent; color: rgba(255, 255, 255, 224);")
         layout.addWidget(self.update_note)
@@ -4866,6 +4867,7 @@ class InstallerWindow(OpaqueSurface):
         message = QLabel("")
         message.setFont(control_font)
         message.setWordWrap(True)
+        message.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
         message.setTextFormat(Qt.TextFormat.PlainText)
         message.setStyleSheet("background: transparent; color: rgba(255, 255, 255, 228);")
         actions.addWidget(message, 1, Qt.AlignmentFlag.AlignVCenter)
@@ -4894,9 +4896,9 @@ class InstallerWindow(OpaqueSurface):
         base_edition_size = edition_font.pointSizeF()
         base_badge_size = badge_font.pointSizeF()
         last_width = [0]
-        def fit_card():
+        def fit_card(force=False):
             width = max(1, card.width())
-            if abs(width - last_width[0]) < 2:
+            if not force and abs(width - last_width[0]) < 2:
                 return
             last_width[0] = width
             scale = max(1.0, min(1.75, width / 760.0))
@@ -4924,14 +4926,32 @@ class InstallerWindow(OpaqueSurface):
             self.update_avatar.setFixedSize(logo_size, logo_size)
             layout.setContentsMargins(round(28 * room), round(22 * room), round(28 * room), round(22 * room))
             layout.setSpacing(round(7 * room))
-            card.setMinimumHeight(round(244 * (1 + (scale - 1) * .50)))
+            # Let wrapped text grow the card instead of clipping the changelog.
+            margins = layout.contentsMargins()
+            content_width = max(1, width - margins.left() - margins.right() - 2)
+            self.update_hero_title.setMinimumHeight(
+                max(0, self.update_hero_title.heightForWidth(content_width)))
+            if self.update_note.text() and not self.update_note.isHidden():
+                self.update_note.setMinimumHeight(
+                    max(0, self.update_note.heightForWidth(content_width)))
+            else:
+                self.update_note.setMinimumHeight(0)
+            if message.text() and not message.isHidden():
+                message.setMinimumHeight(max(0, message.heightForWidth(content_width)))
+            else:
+                message.setMinimumHeight(0)
+            layout.invalidate()
+            layout.activate()
+            base_height = round(244 * (1 + (scale - 1) * .50))
+            card.setMinimumHeight(max(base_height, layout.minimumSize().height()))
             card.updateGeometry()
+        self._fit_update_card = fit_card
         card.set_fit(fit_card)
         self.update_clean, self.update_refresh = clean, refresh
         self.update_action, self.update_status_label = action, message
         self.body.addWidget(card)
         self.refresh_update_controls()
-        fit_card()
+        fit_card(True)
         self.page_restoration()
 
     def page_restoration(self):
@@ -5000,6 +5020,9 @@ class InstallerWindow(OpaqueSurface):
                 status = (status + "\n" if status else "") + lines[-1]
         self.update_status_label.setText(status)
         self.update_status_label.setVisible(bool(status))
+        fit = getattr(self, "_fit_update_card", None)
+        if fit is not None:
+            fit(True)
 
     def image_choice_row(self, title):
         layout = QHBoxLayout()

@@ -1,0 +1,1 @@
+Fixes the Software Update card so the changelog grows with its text instead of clipping, and removes the CI results link from fork release notes. Keeps the upstream v0.116.0 changes and Golden Gate fixes from v0.116.0.

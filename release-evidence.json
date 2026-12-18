@@ -1,23 +1,23 @@
 {
-  "version": "0.116.0",
+  "version": "0.116.1",
   "gallery_commit": "df8ff9cae25fdc95ccd7b4e3912e16f5b8bd6d8c",
-  "scope": "Sync to upstream v0.116.0 and merge the 11 overlay files that upstream also changed, preserving Golden Gate performance, settings, theme and icon-color fixes.",
+  "scope": "Fork patch release: adapt the Software Update card to wrapped changelog text and remove CI results from fork release notes.",
   "checks": [
     {
-      "command": "Verified upstream v0.116.0 tag 7a8d814a02e6, tahoe-source.json SHA-256 and pinned archive SHA-256; merged upstream v0.113.2..v0.116.0 changes into 11 overlay files with 9 clean and 2 manually resolved QML merges.",
+      "command": "Offscreen PyQt check at 1100, 900, 720, 640 and 520 px widths and with two long release summaries: the changelog label height matched heightForWidth and the card grew without clipping.",
       "result": "passed"
     },
     {
-      "command": "Ran python3 -m pytest tests -q: 82 passed.",
+      "command": "Removed [CI results] from the release workflow template and updated the published v0.113.2 and v0.116.0 release notes.",
       "result": "passed"
     },
     {
-      "command": "Compiled the merged overlay Python files, checked for unresolved merge markers, and ran git diff --check.",
+      "command": "Ran python3 -m pytest tests -q: 82 passed; compiled wizard_window.py; ran git diff --check.",
       "result": "passed"
     }
   ],
   "captures": [],
-  "approval": "On 2026-12-18 the maintainer requested an upstream update that preserves Golden Gate fixes and publishes a new release.",
-  "coverage_limits": "Wrapper tests and static merge checks only. No Plasma desktop, VM, fresh installer staging or physical install was run in this environment. Desktop and performance checks for upstream v0.116.0 are reused from upstream evidence.",
-  "source_sha256": "84e4ca0f50f27fb95c9e85b80a33b6fb353555b585e8cc2d6f42227850a6bd31"
+  "approval": "On 2026-12-18 the maintainer requested the update card layout fix and removal of CI results from fork releases.",
+  "coverage_limits": "Offscreen Qt layout checks only; no live Plasma desktop or VM run. Upstream v0.116.0 implementation and desktop evidence remain unchanged.",
+  "source_sha256": "a322b951dc407ec027a13b50c8fc8faf70d4fc2db5946ac221ce6313cca57994"
 }
