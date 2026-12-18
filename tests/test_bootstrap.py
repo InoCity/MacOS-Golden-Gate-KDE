@@ -612,68 +612,22 @@ def test_repair_waits_for_inactive_cache_and_survives_staging_failure(tmp_path, 
 
 
 def test_check_update_uses_wrapper_without_preparing(tmp_path, monkeypatch, capsys):
-    root = wrapper_at(tmp_path, monkeypatch, "0.76.9")
-    subprocess.run(["git", "-C", str(root), "add", "."], check=True)
-    subprocess.run(["git", "-C", str(root), "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
-                    "commit", "-qm", "initial"], check=True)
-    local = bootstrap._git("rev-parse", "HEAD", root=root).stdout.strip()
-    newer = "b" * 40
+    wrapper_at(tmp_path, monkeypatch, "0.76.9")
+    def query(repository, *, details):
+        details["description"] = "Performance improvements"
+        assert repository == bootstrap.GOLDEN_GATE_REPOSITORY
+        return latest
+    monkeypatch.setattr(bootstrap, "latest_release", query)
     monkeypatch.setattr(bootstrap, "prepare", lambda **kw: pytest.fail("read-only check prepared sources"))
     for latest, available, reachable in (
-        (newer, True, True), (local, False, True), (None, False, False)
+        ("v0.76.10", True, True), ("v0.76.9", False, True), (None, False, False)
     ):
-        def query(repository, branch, *, details=None, latest=latest):
-            assert repository == bootstrap.GOLDEN_GATE_REPOSITORY and branch == "main"
-            if latest is None:
-                details["error"] = "GitHub: offline"
-                return None
-            return {"sha": latest, "summary": "Performance improvements"}
-        monkeypatch.setattr(bootstrap, "latest_commit", query)
         assert bootstrap.main("install", ["--check-update"]) == 0
-        status = json.loads(capsys.readouterr().out)
-        assert status["current"] == "0.76.9"
-        assert status["available"] is available
-        assert status["reachable"] is reachable
-        assert status["head_update"] is True
-        assert status["latest"] == (newer[:7] if available else "")
-        assert status["missing_releases"] == (
-            [{"version": newer[:7], "summary": "Performance improvements"}] if available else [])
-        assert status.get("error") == (None if reachable else "GitHub: offline")
-
-
-def test_update_wrapper_fast_forwards_the_fork_main(tmp_path, monkeypatch):
-    remote = tmp_path / "remote"
-    remote.mkdir()
-    def git(root, *args):
-        return subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True, text=True).stdout.strip()
-    git(remote, "init", "-q")
-    git(remote, "checkout", "-qb", "main")
-    git(remote, "config", "user.name", "Test")
-    git(remote, "config", "user.email", "test@example.invalid")
-    (remote / "VERSION").write_text("0.76.9\n")
-    (remote / "installer").write_text("# old\n")
-    git(remote, "add", ".")
-    git(remote, "commit", "-qm", "old")
-    local = tmp_path / "local"
-    subprocess.run(["git", "clone", "-q", str(remote), str(local)], check=True)
-    git(local, "remote", "set-url", "origin", f"https://github.com/{bootstrap.GOLDEN_GATE_REPOSITORY}.git")
-    (remote / "installer").write_text("# updated\n")
-    git(remote, "add", ".")
-    git(remote, "commit", "-qm", "updated")
-    target = git(remote, "rev-parse", "HEAD")
-    monkeypatch.setattr(bootstrap, "ROOT", local)
-    monkeypatch.setattr(bootstrap, "latest_commit", lambda repository, branch, *, details=None: {
-        "sha": target, "summary": "updated"})
-    real_git = bootstrap._git
-    def local_fetch(*args, root=None):
-        if args and args[0] == "fetch":
-            args = tuple(str(remote) if str(arg).startswith("https://github.com/") else arg for arg in args)
-        return real_git(*args, root=root)
-    monkeypatch.setattr(bootstrap, "_git", local_fetch)
-    assert bootstrap.update_wrapper_from_main(explicit=True) is True
-    assert git(local, "rev-parse", "HEAD") == target
-    assert (local / "installer").read_text() == "# updated\n"
-    assert bootstrap.update_wrapper_from_main(explicit=True) is False
+        assert json.loads(capsys.readouterr().out) == {
+            "current": "0.76.9", "latest": latest[1:] if latest else "",
+            "available": available, "reachable": reachable, "description": "Performance improvements",
+            **({} if reachable else {"error": "Invalid GitHub release response."}),
+        }
 
 
 @pytest.mark.parametrize("same_release", [True, False])
