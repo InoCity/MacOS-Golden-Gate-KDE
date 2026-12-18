@@ -135,7 +135,6 @@ SECTIONS = {
     "dock_bar": SUMMARY_SECTIONS["dock_bar"],
     "windows": ("Windows", "windows", ("window_controls", "button_position", "shadows")),
     "applications": ("Applications", "apps", ("files", "firefox")),
-    "siri": ("AI Assistance", "siri", ()),
     "spotlight": ("Spotlight", "spotlight", ("launcher",)),
     "preferences": ("Preferences", "notification-options", ()),
     "startup": SUMMARY_SECTIONS["startup"],
@@ -155,12 +154,12 @@ SETTINGS_PAGES = {
 SIDEBAR_ORDER = (
     "wifi", "bluetooth", "sharing", "battery",
     "general", "theme", "dock_bar", "display", "desktop", "widgets", "windows",
-    "siri", "spotlight", "notifications", "volume", "accessibility",
+    "spotlight", "notifications", "volume", "accessibility",
 )
 MATERIAL_PAGES = {"material-editor": "Acrylic Glass"}
 GENERAL_PAGES = ("updates", "language", "applications", "startup", "preferences", "restoration")
 SIDEBAR_COLORS = {
-    "siri": "url(#assistanceTile)", "spotlight": "#168cf4",
+    "spotlight": "#168cf4",
     "updates": "#168cf4", "language": "#168cf4", "restoration": "#168cf4",
     "wifi": "#168cf4", "bluetooth": "#168cf4", "sharing": "#168cf4", "battery": "#37bd57",
     "general": "#818187", "theme": "#44444a", "dock_bar": "#424248", "display": "#158cf3",
@@ -193,7 +192,6 @@ SETTINGS_GLYPHS = {
     "clock-face": '<circle cx="12" cy="12" r="9"/><path d="M12 5.5V12l4.2 2.6"/>',
     "stopwatch": '<circle cx="12" cy="14" r="7.8"/><path d="M12 2v3.5M9 2h6m3.2 5 2-2M12 14l3-4"/>',
     "spotlight": '<circle cx="10" cy="10" r="7.5"/><path d="m15.5 15.5 6 6"/>',
-    "siri": '<circle cx="12" cy="12" r="10"/><path d="M3 12q4-6 9 0t9 0M3 12q4 6 9 0t9 0"/>',
     "language": '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/>'
                 '<path d="M3 12h18"/>',
     "help": '<circle cx="12" cy="12" r="9.4"/><path d="M9.4 9a2.7 2.7 0 0 1 5.4 0c0 2-2.8 2.2-2.8 4.5"/>'
@@ -2687,10 +2685,7 @@ class InstallerWindow(OpaqueSurface):
             terms = (title, *(PANEL_LABELS[panel] for panel in panels))
             terms += tuple(CONTROLS[key][0] for key, parent in MERGED.items() if parent == page)
             if page == "spotlight":
-                terms += ("Search or Ask", "Always show smart Spotlight", "Always show Spotlight search",
-                          "Spotlight and launcher scale", "Keyboard shortcuts", "Siri AI", "Alt+Space", "Meta+Space", "Command")
-            elif page == "siri":
-                terms += ("Ollama", "llama.cpp", "Server address", "Local model")
+                terms += ("Spotlight and launcher scale", "Keyboard shortcuts", "Alt+Space", "Meta+Space", "Command")
             elif page == "accessibility":
                 terms += ("Reduce motion", "Page transitions", "Popup zoom", "Animations", "Motion")
             elif page == "restoration":
@@ -3368,6 +3363,71 @@ class InstallerWindow(OpaqueSurface):
             button.defer_check = self.settings_mode and key in ICONS
         self.choice_widgets.setdefault(key, []).append((value, button))
 
+    def motion_duration(self, base):
+        try:
+            settings = QSettings(str(self.desktop_config), QSettings.Format.IniFormat)
+            factor = float(settings.value("KDE/AnimationDurationFactor", 1))
+        except (ValueError, TypeError):
+            factor = 1
+        if not math.isfinite(factor) or factor <= 0:
+            return 0
+        try:
+            from accessibility_settings import KIND
+            from plasmoid_settings import instances
+
+            for values in instances(KIND).values():
+                if isinstance(values, dict):
+                    reduced = values.get("reduceMotion")
+                    if reduced is True or str(reduced).strip().lower() in ("true", "1", "yes", "on"):
+                        return 0
+        except (ImportError, RuntimeError, OSError):
+            pass
+        return round(base * min(factor, 4))
+
+    def animate_settings_page(self, content):
+        if not self.settings_mode or self.inline_review or content is None or self.content is not content:
+            return
+        duration = self.motion_duration(240)
+        if duration <= 0:
+            return
+        previous = getattr(self, "_page_motion", None)
+        if previous is not None:
+            previous.stop()
+        effect = QGraphicsOpacityEffect(content)
+        effect.setOpacity(0.0)
+        content.setGraphicsEffect(effect)
+        title_effect = QGraphicsOpacityEffect(self.settings_title)
+        title_effect.setOpacity(0.35)
+        self.settings_title.setGraphicsEffect(title_effect)
+        target = content.pos()
+        motion = QVariantAnimation(self)
+        motion.setDuration(duration)
+        motion.setEasingCurve(QEasingCurve.Type.OutCubic)
+        motion.setStartValue(0.0)
+        motion.setEndValue(1.0)
+
+        def update(progress):
+            value = float(progress)
+            if self.content is not content:
+                motion.stop()
+                return
+            effect.setOpacity(value)
+            title_effect.setOpacity(0.35 + 0.65 * value)
+            content.move(target.x(), target.y() + round((1.0 - value) * 12))
+
+        def finish():
+            if self.content is content:
+                content.move(target)
+                content.setGraphicsEffect(None)
+            self.settings_title.setGraphicsEffect(None)
+            if getattr(self, "_page_motion", None) is motion:
+                self._page_motion = None
+
+        motion.valueChanged.connect(update)
+        motion.finished.connect(finish)
+        self._page_motion = motion
+        motion.start()
+
     def refresh_accent(self, *, animate=False):
         target = QColor(COLORS[self.choices["color"]])
         start = QColor(getattr(self, "accent", target))
@@ -3603,6 +3663,11 @@ class InstallerWindow(OpaqueSurface):
             self.setUpdatesEnabled(updates_enabled)
 
     def _render(self):
+        previous_motion = getattr(self, "_page_motion", None)
+        if previous_motion is not None:
+            previous_motion.stop()
+            self._page_motion = None
+            self.settings_title.setGraphicsEffect(None)
         self.scale_button.setAccessibleName(self.t("Scale"))
         self.scale_button.setVisible(
             (self.settings_mode and self.settings_baseline is not None and not self.inline_review)
@@ -3854,6 +3919,10 @@ class InstallerWindow(OpaqueSurface):
             self.content.show()
             content = self.content
             _, offset = self.settings_history[self.settings_index]
+            motion_key = (self.page, self.inline_review, bool(self.review_version))
+            previous_key = getattr(self, "_settings_motion_key", None)
+            self._settings_motion_key = motion_key
+            animate = previous_key is not None and motion_key != previous_key
 
             def position_settings_page():
                 if self.content is content:
@@ -3861,6 +3930,8 @@ class InstallerWindow(OpaqueSurface):
                         self.reveal_requested_widget()
                     else:
                         scroll_bar.setValue(0 if self.inline_review else offset)
+                    if animate:
+                        self.animate_settings_page(content)
 
             QTimer.singleShot(0, position_settings_page)
         elif self.requested_install_panel is not None:
@@ -3967,10 +4038,6 @@ class InstallerWindow(OpaqueSurface):
         panels = SETTINGS_PAGES[self.page][2] if self.settings_mode else INSTALL_SECTIONS[self.page][1]
         original = self.body
         original.setSpacing(SETTINGS_GROUP_GAP if self.settings_mode else 7 if compact else 17)
-        if self.settings_mode and self.page == "siri":
-            from local_assistant_page import assistant_page
-            assistant_page(self)
-            return
         if self.settings_mode and self.page == "dock_bar":
             self.page_dock_settings()
             return
@@ -4063,7 +4130,7 @@ class InstallerWindow(OpaqueSurface):
             card = self.option_card()
             links = QVBoxLayout(card)
             links.setContentsMargins(0, 0, 0, 0)
-            links.addWidget(settings_link(self, "Spotlight and Siri AI shortcuts", "applications-spotlight",
+            links.addWidget(settings_link(self, "Spotlight shortcuts", "applications-spotlight",
                                          lambda: self.navigate_settings("spotlight")))
             links.addWidget(settings_link(self, "System Settings", "general-system-settings",
                                          self.open_system_settings, external=True))
@@ -5444,11 +5511,6 @@ class InstallerWindow(OpaqueSurface):
         toggle.setAccessibleDescription(hint)
         return toggle
 
-    def spotlight_switch(self, label):
-        from installer_choices import smart_search_enabled, save_smart_search
-        return self.live_preference_switch("always_show_spotlight", label, smart_search_enabled,
-                                           save_smart_search, "Could not save the Spotlight search preference.")
-
     def scale_caption(self, value):
         return self.t("Automatic") if value == "auto" else value + "×"
 
@@ -5504,44 +5566,6 @@ class InstallerWindow(OpaqueSurface):
 
     def page_launcher(self):
         self.scale_selector("launcher_scale", "Spotlight and launcher scale")
-        title = "Siri AI"
-        toggle = self.spotlight_switch(title)
-        hint = self.label("Show Siri AI in the menu bar.")
-        hint.setObjectName("detail")
-        hint.setWordWrap(True)
-        toggle.setAccessibleDescription(hint.text())
-        if self.settings_mode:
-            self.body.addWidget(toggle)
-            self.body.addWidget(hint)
-            return
-
-        row = QHBoxLayout()
-        label = self.label(title)
-        label.setBuddy(toggle)
-        row.addWidget(label, 1)
-        toggle.setAccessibleName(toggle.text())
-        toggle.setText("")
-
-        preview = QLabel()
-        preview.setObjectName("spotlightPreview")
-        preview.setFont(relative_font(self, .76))
-        preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        preview.setContentsMargins(12, 0, 12, 0)
-        preview.setFixedHeight(26)
-        preview.setStyleSheet("QLabel#spotlightPreview { background: palette(base); "
-                              "color: palette(text); border: 1px solid palette(mid); border-radius: 13px; }")
-        # Keep the sample steady when switching between the two localized prompts.
-        prompts = (self.t("Applications"), self.t("Search or Ask"))
-        preview.setFixedWidth(max(preview.fontMetrics().horizontalAdvance(text) for text in prompts) + 24)
-        def show_mode(smart):
-            preview.setText(prompts[smart])
-            toggle.setIcon(settings_icon("siri" if smart else "spotlight"))
-        show_mode(toggle.isChecked())
-        toggle.toggled.connect(show_mode)
-        row.addWidget(preview)
-        row.addWidget(toggle)
-        self.body.addLayout(row)
-        self.body.addWidget(hint)
 
     def top_bar_options(self):
         from installer_choices import save_top_bar
@@ -6115,7 +6139,6 @@ class InstallerWindow(OpaqueSurface):
             ("desktop_widgets", "Desktop widgets", enabled("desktop_widgets"), "desktop_widgets"),
             ("launcher_scale", "Spotlight and launcher scale", self.scale_caption(c["launcher_scale"]), "launcher"),
             ("dock_scale", "Dock scale", self.scale_caption(c["dock_scale"]), "layout"),
-            ("launcher", "Siri AI", enabled("always_show_spotlight"), "launcher"),
             ("liquid_menu_settings", "Apple menu" if c["install_settings"] else "Install Liquid KDE Settings",
              self.t("Themed settings" if c["liquid_menu_settings"] else "KDE System Settings")
              if c["install_settings"] else enabled("install_settings"), "layout"),
@@ -6440,9 +6463,7 @@ class InstallerWindow(OpaqueSurface):
             text = self.bridge.logTail()
         else:
             title = self.t("Removing {edition}" if self.action == "uninstall" else "Installing {edition}").format(edition=self.edition)
-            spotlight = self.t("Enabled" if self.choices["always_show_spotlight"] else "Disabled")
-            context = " · ".join((self.t(self.choices["appearance"].capitalize()),
-                                  self.t("Siri AI"), spotlight))
+            context = self.t(self.choices["appearance"].capitalize())
             if self.review_version:
                 title = self.t("Software Update")
             text = title + '\n' + context + '\n\n' + self.bridge.summary.text(self.t)

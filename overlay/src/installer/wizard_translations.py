@@ -26,7 +26,6 @@ Saving local changes…|Guardando cambios locales…|正在保存本地更改…
 Local changes saved. You can update now.|Cambios locales guardados. Ya puedes actualizar.|本地更改已保存。现在可以更新。|Alterações locais salvas. Agora você pode atualizar.|Lokale Änderungen gesichert. Das Update ist jetzt möglich.
 Could not save all local changes.|No se pudieron guardar todos los cambios locales.|无法保存所有本地更改。|Não foi possível salvar todas as alterações locais.|Nicht alle lokalen Änderungen konnten gesichert werden.
 Could not update. Refresh to try again.|No se pudo actualizar. Vuelve a buscar actualizaciones.|无法更新。请刷新后再试。|Não foi possível atualizar. Verifique novamente.|Update fehlgeschlagen. Bitte erneut nach Updates suchen.
-Show Siri AI in the menu bar.|Mostrar Siri AI en la barra de menús.|在菜单栏显示 Siri AI。|Mostrar Siri AI na barra de menus.|Siri AI in der Menüleiste anzeigen.
 Use my launcher|Usar mi lanzador|使用我的启动器|Usar meu lançador|Meinen Starter verwenden
 Skip Launchpad and its encrypted clipboard history.|Omitir Launchpad y su historial cifrado del portapapeles.|跳过启动台及其加密剪贴板历史记录。|Ignorar o Launchpad e seu histórico criptografado da área de transferência.|Launchpad und den verschlüsselten Zwischenablageverlauf überspringen.
 Tahoe and Golden Gate include encrypted clipboard history (Meta+V).|Tahoe y Golden Gate incluyen un historial cifrado del portapapeles (Meta+V).|Tahoe 和 Golden Gate 包含加密剪贴板历史记录（Meta+V）。|Tahoe e Golden Gate incluem histórico criptografado da área de transferência (Meta+V).|Tahoe und Golden Gate enthalten einen verschlüsselten Zwischenablageverlauf (Meta+V).
@@ -150,7 +149,7 @@ Keyboard shortcuts|Atajos de teclado|键盘快捷键|Atalhos de teclado|Tastenk�
 On Apple keyboards, Command is the Meta key.|En los teclados de Apple, Comando equivale a Meta.|在 Apple 键盘上，Command 键对应 Meta 键。|Nos teclados da Apple, Command corresponde à tecla Meta.|Auf Apple-Tastaturen entspricht die Befehlstaste der Meta-Taste.
 This shortcut is already in use.|Este atajo ya está en uso.|该快捷键已被占用。|Este atalho já está em uso.|Dieses Tastenkürzel ist bereits vergeben.
 Remove shortcut|Quitar atajo|移除快捷键|Remover atalho|Tastenkürzel entfernen
-Spotlight and Siri AI shortcuts|Atajos de Spotlight y Siri AI|Spotlight 和 Siri AI 快捷键|Atalhos do Spotlight e da Siri AI|Tastenkürzel für Spotlight und Siri AI
+Spotlight shortcuts|Atajos de Spotlight|Spotlight 快捷键|Atalhos do Spotlight|Spotlight-Tastenkürzel
 Activation shortcut|Atajo de activación|激活快捷键|Atalho de ativação|Aktivierungskürzel
 Icon color palette|Paleta de colores de iconos|图标配色|Paleta de cores dos ícones|Symbolfarbpalette
 Apps preferences|Preferencias de Apps|应用程序偏好设置|Preferências de Apps|Apps-Einstellungen

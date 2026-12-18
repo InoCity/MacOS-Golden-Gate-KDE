@@ -45,14 +45,6 @@ PlasmoidItem {
             toolTipEnabled: !popup.visible
             onClicked: popup.toggle()
         }
-        PanelButton {
-            visible: root.inMenuBar && (root.searchLauncher?.siriEnabled ?? false)
-            symbol: Qt.resolvedUrl("ai-assistance.svg")
-            templateIcon: false
-            iconSize: 18
-            label: "Siri AI"
-            onClicked: root.searchLauncher?.openFloatingSearch(true)
-        }
     }
     toolTipMainText: ""
     toolTipSubText: ""
