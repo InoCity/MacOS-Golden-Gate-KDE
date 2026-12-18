@@ -8,6 +8,115 @@
   A REWRITE BASED ON THIS IMPLEMENTATION STILL DRAWS ON GOLDEN GATE. CREDIT THE SOURCE.
 -->
 
+## Installer help checks for v0.113.2
+
+On 2026-12-17 Golden Gate verified [Tahoe release workflow 50154128000](https://github.com/lestercorderomurillo/macos-tahoe-liquid-kde/actions/runs/50154128000),
+its v0.113.2 tag, commit `4195b8193591`, manifest, evidence checker and
+archive SHA-256 `8eb62607815796026b40461e17bf88aa037cecbdd131dc74b9a42fc0e18010ae`.
+The [previous wrapper CI](https://github.com/lestercorderomurillo/macos-golden-gate-liquid-kde/actions/runs/50152992517)
+passed both jobs for v0.113.1.
+
+The v0.113.1 Tahoe multilingual check had caught a stale installer help
+key. In a fresh wrapper copy the published v0.113.2 archive passed preparation
+with Golden Gate defaults. All 15 catalogs matched Tahoe. The prepared source
+passed 270 multilingual, localization and installer UI tests. The wrapper
+showed the expected help and option errors in every translated language.
+The source archive, release workflow, paired publication and local update
+suites passed 33 tests.
+
+An isolated Recommended v0.113.1 checkout used the installer check, update
+and recheck with local release metadata. It reached `8c852b832953` with
+a clean v0.113.2 checkout, matching summary, unchanged channel and no
+further offer. No desktop implementation changed after v0.113.1.
+
+## Published recommended v0.113.1 update
+
+On 2026-12-17, [workflow 50152991971](https://github.com/lestercorderomurillo/macos-golden-gate-liquid-kde/actions/runs/50152991971)
+published [v0.113.1](https://github.com/lestercorderomurillo/macos-golden-gate-liquid-kde/releases/tag/v0.113.1)
+on Recommended. In an isolated, clean
+v0.112.1 checkout, `./installer --check-update` queried GitHub anonymously
+and offered the expected version and summary. Running `./installer --update`
+reached the tagged commit `06671d7144a2` with VERSION 0.113.1 and a clean
+tree. The installer kept Recommended and offered no further update.
+Golden Gate retained the verified Tahoe pin at `b42e5985795a`.
+An additional public check from Experimental v0.113.0 reached GitHub's
+anonymous API limit before it could apply the update. GitHub reported a
+15:39 CST reset. The isolated rehearsal from that version passed. These
+checks covered the source updater. Desktop coverage is recorded below.
+
+## Dependency and desktop checks for v0.113.1
+
+On 2026-12-17 the [Tahoe workflow](https://github.com/lestercorderomurillo/macos-tahoe-liquid-kde/actions/runs/50152266607)
+published v0.113.1 on Recommended at `b42e5985795a`. The annotated tag,
+version, release manifest and its evidence checker matched. The independently
+downloaded archive had SHA-256
+`1b5c5ebe111aaa4786143d662042756c88c252a4eb44be48e274f03cf798ce43`.
+The icon asset also matched its local checksum.
+[Golden Gate CI run 50134930431](https://github.com/lestercorderomurillo/macos-golden-gate-liquid-kde/actions/runs/50134930431)
+covers the previous v0.113.0 baseline.
+
+All 80 wrapper tests passed. In an isolated copy, `./installer --prepare`
+downloaded the pinned archive and applied Golden Gate defaults. The changed
+shared sources, component manifest and release evidence matched Tahoe.
+Both `./install` and `./installer` opened offscreen with each terminal flag
+and passed the selected value through to the backend plan.
+
+Of 477 shared cases, 476 passed in the prepared tree. The remaining case,
+`test_auto_update_pulls_and_reexecs_install`, expects a Git checkout, so
+it failed in the extracted archive. It passed in a checkout of the pinned
+commit with Golden Gate defaults. The archive itself correctly declined to
+update Tahoe independently, making no Git or network call.
+
+The [shared measurements](https://github.com/lestercorderomurillo/macos-tahoe-liquid-kde/blob/v0.113.1/TESTING.md#dependency-and-desktop-checks-for-v01131)
+cover package queries, Downloads, Trash, the clipboard and World Clock III.
+Golden Gate uses that same implementation. The wrapper checks did not
+repeat the VM benchmarks or install the desktop.
+
+With local release metadata, isolated Recommended v0.112.1 and Experimental
+v0.113.0 checkouts ran the normal installer check, update and recheck. Both
+reached `a2d8d287b32c` with the intended summary, a clean v0.113.1 tree,
+the original channel and no further update.
+
+## Published experimental v0.113.0 update
+
+On 2026-12-17, [workflow 50134931004](https://github.com/lestercorderomurillo/macos-golden-gate-liquid-kde/actions/runs/50134931004)
+published [v0.113.0](https://github.com/lestercorderomurillo/macos-golden-gate-liquid-kde/releases/tag/v0.113.0)
+on Experimental. Recommended stayed on v0.112.1. In an isolated, clean
+v0.112.1 checkout, `./installer --check-update` queried GitHub anonymously
+and offered the expected version and summary. Running `./installer --update`
+reached the tagged commit `450f04b51f5d` with VERSION 0.113.0 and a clean
+tree. The installer kept Experimental and offered no further update.
+Golden Gate retained the verified Tahoe pin at `bc15668572c7`.
+This check covered a source upgrade. Desktop coverage is recorded below.
+
+## Experimental v0.113.0 performance and recovery checks
+
+On 2026-12-17, [Tahoe workflow 50134309476](https://github.com/lestercorderomurillo/macos-tahoe-liquid-kde/actions/runs/50134309476)
+published commit `bc15668572c7` on Experimental. The tag, version,
+source manifest, embedded checker and icon digest matched. An independent
+download and the Golden Gate installer both verified the archive SHA-256.
+
+In an isolated copy without a Tahoe sibling, `./installer --prepare`
+applied the MacGoldenGate wallpaper and launcher preset 1. All five changed
+implementation files matched the hashes from the KDE neon guest. The
+component manifest and release evidence matched the published files. The
+prepared installer loaded. All 80 wrapper tests and 100 staged recovery,
+appearance and readback tests passed.
+
+A clean v0.112.1 checkout used the installer on Experimental with local
+release data and Git transport. It displayed the expected summary and
+reached `308386614c99` with VERSION 0.113.0, kept the channel, left a clean
+tree and offered no further update.
+
+The [shared desktop checks](https://github.com/lestercorderomurillo/macos-tahoe-liquid-kde/blob/v0.113.0/TESTING.md#experimental-v01130-performance-and-recovery-checks)
+covered the maintainer's concern about rendering load in Tahoe #226 and
+the performance report in #227. Under CPU contention, the same shell
+resumed after 79 seconds. A separate isolated stall triggered one restart
+after 69.2 seconds. The component measurements cover a targeted Tahoe
+installation with synthetic load on virgl and AMD graphics. Golden Gate
+used those same sources without a second desktop installation. A real
+NVIDIA render, global FPS and battery life remain unmeasured.
+
 ## Published recommended v0.112.1 update
 
 On 2026-12-17, [workflow 49998227869](https://github.com/lestercorderomurillo/macos-golden-gate-liquid-kde/actions/runs/49998227869)
