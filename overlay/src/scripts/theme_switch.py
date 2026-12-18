@@ -105,6 +105,34 @@ def personalization() -> dict:
     return result
 
 
+_ICON_COLOR_ORDER = ("blue", "purple", "pink", "red", "orange", "yellow", "green", "gray")
+
+
+def _installed_icon_color() -> str:
+    """Read the active Glass icon paint so a missing saved color keeps gray."""
+    data = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
+    theme = data / "icons/MacTahoeLiquidKde-Icons-Glass-Dark"
+    try:
+        files = json.loads((theme / "paint-files.json").read_text())
+    except (OSError, ValueError):
+        return "blue"
+    prefix = b'<svg class="mac-tahoe-paint-'
+    for name in files if isinstance(files, list) else ():
+        if not isinstance(name, str) or not name.endswith(".svg") or Path(name).name != name:
+            continue
+        for sub in ("apps/256", "symbolic"):
+            try:
+                with (theme / sub / name).open("rb") as stream:
+                    head = stream.read(len(prefix) + 1)
+            except OSError:
+                continue
+            if head.startswith(prefix) and len(head) == len(prefix) + 1:
+                index = head[-1] - ord("a")
+                if 0 <= index < len(_ICON_COLOR_ORDER):
+                    return _ICON_COLOR_ORDER[index]
+    return "blue"
+
+
 def _installer_options() -> dict:
     """This transaction's choices, or the ones baked into the switcher."""
     options = INSTALLER_OPTIONS
@@ -120,7 +148,12 @@ def _installer_options() -> dict:
             # applying look-and-feel. Prefer that to an earlier Settings save.
             live.pop("preserved_icon", None)
         options = options | live
-    return options if isinstance(options, dict) else {}
+    if isinstance(options, dict):
+        options = dict(options)
+        if options.get("icons") == "glass" and options.get("color") not in _ICON_COLOR_ORDER:
+            options["color"] = _installed_icon_color()
+        return options
+    return {}
 
 
 def window_control_style() -> str:
