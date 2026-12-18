@@ -23,7 +23,7 @@ import time
 
 from PyQt6 import sip
 from PyQt6.QtCore import QObject, QPersistentModelIndex, QSignalBlocker, QVariantAnimation, QAbstractAnimation, QEasingCurve, QPropertyAnimation, QLibraryInfo, QLocale, QTranslator, Qt, QEvent, QFileSystemWatcher, QSettings, QStandardPaths, QPoint, QPointF, QProcess, QRectF, QSize, QTimer, QUrl
-from PyQt6.QtGui import QDesktopServices, QColor, QFont, QFontDatabase, QFontMetrics, QIcon, QKeySequence, QPainter, QPainterPath, QLinearGradient, QPalette, QPen, QPixmap, QPolygonF, QRegion, QShortcut
+from PyQt6.QtGui import QBrush, QDesktopServices, QColor, QFont, QFontDatabase, QFontMetrics, QIcon, QKeySequence, QPainter, QPainterPath, QLinearGradient, QPalette, QPen, QPixmap, QPolygonF, QRegion, QShortcut
 from PyQt6.QtWidgets import (
     QApplication, QAbstractItemView, QMenu, QStyleOptionMenuItem, QStyleFactory, QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFrame,
     QGraphicsColorizeEffect, QGraphicsDropShadowEffect, QGraphicsOpacityEffect, QGridLayout, QHBoxLayout, QKeySequenceEdit, QLabel, QLineEdit, QPlainTextEdit, QProgressBar, QPushButton,
@@ -663,6 +663,91 @@ class GlassButton(QPushButton):
     def leaveEvent(self, event):
         super().leaveEvent(event)
         self.update()
+
+
+class VersionPill(QLabel):
+    """Rounded glass pill for the update version badge."""
+
+    def __init__(self, text=""):
+        super().__init__(text)
+        self.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        self.scale = 1.0
+
+    def set_scale(self, scale):
+        self.scale = max(1.0, scale)
+        self.updateGeometry()
+        self.update()
+
+    def sizeHint(self):
+        metrics = self.fontMetrics()
+        return QSize(metrics.horizontalAdvance(self.text()) + round(22 * self.scale),
+                     metrics.height() + round(8 * self.scale))
+
+    def minimumSizeHint(self):
+        return self.sizeHint()
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        rect = QRectF(self.rect()).adjusted(.5, .5, -.5, -.5)
+        radius = rect.height() / 2
+        painter.setPen(QPen(QColor(255, 255, 255, 64), 1))
+        painter.setBrush(QColor(255, 255, 255, 38))
+        painter.drawRoundedRect(rect, radius, radius)
+        painter.setPen(QColor(255, 255, 255, 240))
+        painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, self.text())
+
+
+class UpdateHeroCard(QFrame):
+    """Golden Gate wallpaper card for the Software Update page."""
+
+    def __init__(self, host):
+        super().__init__()
+        self.host = host
+        self._fit = None
+        self.setObjectName("updateHero")
+        self.setMinimumHeight(244)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+
+    def set_fit(self, callback):
+        self._fit = callback
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if self._fit is not None:
+            self._fit()
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        rect = QRectF(self.rect()).adjusted(.5, .5, -.5, -.5)
+        radius = max(22.0, min(38.0, self.width() * .030))
+        clip = QPainterPath()
+        clip.addRoundedRect(rect, radius, radius)
+        painter.setClipPath(clip)
+        key = "golden.jpg" if light_control_surface(self.host) else "golden-dark.jpg"
+        source = QPixmap(str(ASSETS / ASSET_FILES[key]["file"]))
+        if not source.isNull():
+            scale = max(rect.width() / source.width(), rect.height() / source.height())
+            crop_w, crop_h = rect.width() / scale, rect.height() / scale
+            crop = QRectF((source.width() - crop_w) / 2, (source.height() - crop_h) / 2,
+                          crop_w, crop_h)
+            painter.drawPixmap(rect, source, crop)
+        scrim = QLinearGradient(rect.topLeft(), QPointF(rect.right(), rect.top()))
+        scrim.setColorAt(0.0, QColor(8, 10, 18, 205))
+        scrim.setColorAt(0.48, QColor(8, 10, 18, 120))
+        scrim.setColorAt(1.0, QColor(8, 10, 18, 28))
+        painter.fillRect(rect, QBrush(scrim))
+        shade = QLinearGradient(0, rect.top() + rect.height() * .40, 0, rect.bottom())
+        shade.setColorAt(0.0, QColor(0, 0, 0, 0))
+        shade.setColorAt(1.0, QColor(0, 0, 0, 165))
+        painter.fillRect(rect, QBrush(shade))
+        painter.setClipping(False)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.setPen(QPen(QColor(255, 255, 255, 52), 1))
+        painter.drawRoundedRect(rect, radius, radius)
 
 
 def panel_contrast_choice(choices):
@@ -2610,8 +2695,6 @@ class InstallerWindow(OpaqueSurface):
                 terms += ("Reduce motion", "Page transitions", "Popup zoom", "Animations", "Motion")
             elif page == "restoration":
                 terms += ("Reinstall", "Uninstall")
-            elif page == "updates":
-                terms += ("Also include experimental updates",)
             elif page == "general":
                 terms += ("Open KDE System Settings", "Use themed settings in the Apple menu",
                           "Report a bug", "GitHub", "Chip", "Graphics", "Memory", "Startup disk")
@@ -3729,7 +3812,7 @@ class InstallerWindow(OpaqueSurface):
         self.widget_settings_target = None
         self.content = OpaqueSurface(self.scroll.viewport() if self.settings_mode else None)
         if self.settings_mode:
-            self.content.setMaximumWidth(800)
+            self.content.setMaximumWidth(1800 if self.page == "updates" else 800)
             self.scroll.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
         self.content.surface_color = QColor(surface)
         self.content.setObjectName("wizardContent")
@@ -4610,70 +4693,124 @@ class InstallerWindow(OpaqueSurface):
         self.body.addWidget(panel)
 
     def page_updates(self):
-        label_font = relative_font(self, .78, QFont.Weight.Medium)
+        card = UpdateHeroCard(self)
+        layout = QVBoxLayout(card)
+        layout.setContentsMargins(28, 22, 28, 22)
+        layout.setSpacing(7)
+        top = QHBoxLayout()
+        top.setSpacing(9)
+        self.update_avatar = QLabel()
+        self.update_avatar.setPixmap(picture(f"logo-{self.asset_edition}.png", 24, 24))
+        self.update_avatar.setFixedSize(24, 24)
+        top.addWidget(self.update_avatar, 0, Qt.AlignmentFlag.AlignVCenter)
+        self.update_edition_label = QLabel(self.edition)
+        edition_font = relative_font(self, .74, QFont.Weight.DemiBold)
+        edition_font.setFamily(self._display_family)
+        self.update_edition_label.setFont(edition_font)
+        self.update_edition_label.setStyleSheet("background: transparent; color: rgba(255, 255, 255, 235);")
+        top.addWidget(self.update_edition_label)
+        top.addStretch(1)
+        self.update_version_badge = VersionPill("")
+        badge_font = relative_font(self, .70, QFont.Weight.DemiBold)
+        badge_font.setFamily(self._display_family)
+        self.update_version_badge.setFont(badge_font)
+        top.addWidget(self.update_version_badge, 0, Qt.AlignmentFlag.AlignVCenter)
+        layout.addLayout(top)
+        layout.addSpacing(5)
+        self.update_hero_title = QLabel("")
+        title_font = QFont(self._display_family)
+        title_font.setPointSizeF(33)
+        title_font.setWeight(QFont.Weight.Bold)
+        title_font.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, -.5)
+        self.update_hero_title.setFont(title_font)
+        self.update_hero_title.setWordWrap(True)
+        self.update_hero_title.setStyleSheet("background: transparent; color: rgba(255, 255, 255, 222);")
+        title_shadow = QGraphicsDropShadowEffect(self.update_hero_title)
+        title_shadow.setBlurRadius(24)
+        title_shadow.setOffset(0, 3)
+        title_shadow.setColor(QColor(0, 0, 0, 155))
+        self.update_hero_title.setGraphicsEffect(title_shadow)
+        layout.addWidget(self.update_hero_title)
         control_font = relative_font(self, .76)
-        from release_updates import channel, set_channel
-        updates = QFrame()
-        updates.setObjectName("settingsPanel")
-        grid = QGridLayout(updates)
-        grid.setContentsMargins(SETTINGS_ROW_INSET, 9, SETTINGS_ROW_INSET, 9)
-        grid.setColumnStretch(0, 1)
-        channels = SettingsSwitch(self.t("Also include experimental updates"))
-        channels.setToolTip(self.t("Recommended updates are always included."))
-        channels.setFont(label_font)
-        channels.setChecked(channel() == "experimental")
-        def select_channel():
-            try:
-                set_channel("experimental" if channels.isChecked() else "recommended")
-            except (OSError, ValueError) as exc:
-                channels.blockSignals(True)
-                channels.setChecked(channel() == "experimental")
-                channels.blockSignals(False)
-                self.update_message = str(exc)
-                self.refresh_update_controls()
-                return
-            self.check_settings_updates()
-        channels.toggled.connect(select_channel)
-        grid.addWidget(channels, 0, 0, 1, 2)
-        action = GlassButton()
-        action.setFont(control_font)
-        action.setText(self.t("Update now"))
-        action.clicked.connect(self.update_installer)
-        grid.addWidget(action, 1, 1, Qt.AlignmentFlag.AlignRight)
+        note_font = relative_font(self, .78)
+        self.update_note = QLabel("")
+        self.update_note.setFont(note_font)
+        self.update_note.setWordWrap(True)
+        self.update_note.setTextFormat(Qt.TextFormat.PlainText)
+        self.update_note.setStyleSheet("background: transparent; color: rgba(255, 255, 255, 224);")
+        layout.addWidget(self.update_note)
+        layout.addStretch(1)
+        actions = QHBoxLayout()
+        actions.setSpacing(8)
+        message = QLabel("")
+        message.setFont(control_font)
+        message.setWordWrap(True)
+        message.setTextFormat(Qt.TextFormat.PlainText)
+        message.setStyleSheet("background: transparent; color: rgba(255, 255, 255, 228);")
+        actions.addWidget(message, 1, Qt.AlignmentFlag.AlignVCenter)
+        actions.addStretch(1)
         clean = GlassButton(self.t("Save and clean local changes"))
         clean.setFont(control_font)
         clean.setToolTip(self.t("Keep a backup in Git stash so you can update."))
         clean.clicked.connect(self.clean_local_update)
-        grid.addWidget(clean, 3, 1, Qt.AlignmentFlag.AlignRight)
+        clean.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        actions.addWidget(clean, 0, Qt.AlignmentFlag.AlignVCenter)
         refresh = GlassButton(self.t("Check for updates"))
         refresh.setFont(control_font)
         refresh.clicked.connect(self.check_settings_updates)
-        grid.addWidget(refresh, 4, 1, Qt.AlignmentFlag.AlignRight)
+        refresh.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        actions.addWidget(refresh, 0, Qt.AlignmentFlag.AlignVCenter)
+        action = GlassButton(self.t("Update now"))
+        action.setFont(control_font)
+        action.accented = True
+        action.clicked.connect(self.update_installer)
+        action.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        actions.addWidget(action, 0, Qt.AlignmentFlag.AlignVCenter)
+        layout.addLayout(actions)
+        base_title_size = title_font.pointSizeF()
+        base_control_size = control_font.pointSizeF()
+        base_note_size = note_font.pointSizeF()
+        base_edition_size = edition_font.pointSizeF()
+        base_badge_size = badge_font.pointSizeF()
+        last_width = [0]
+        def fit_card():
+            width = max(1, card.width())
+            if abs(width - last_width[0]) < 2:
+                return
+            last_width[0] = width
+            scale = max(1.0, min(1.75, width / 760.0))
+            soft = 1 + (scale - 1) * .22
+            room = 1 + (scale - 1) * .65
+            title_font.setPointSizeF(base_title_size * scale)
+            self.update_hero_title.setFont(title_font)
+            edition_font.setPointSizeF(base_edition_size * soft)
+            self.update_edition_label.setFont(edition_font)
+            badge_font.setPointSizeF(base_badge_size * soft)
+            self.update_version_badge.setFont(badge_font)
+            self.update_version_badge.set_scale(soft)
+            font = QFont(self.update_note.font())
+            font.setPointSizeF(base_note_size * soft)
+            self.update_note.setFont(font)
+            for widget in (message, clean, refresh, action):
+                font = QFont(widget.font())
+                font.setPointSizeF(base_control_size * soft)
+                widget.setFont(font)
+            for button in (clean, refresh, action):
+                button.setFixedHeight(round(32 * (1 + (scale - 1) * .15)))
+                button.updateGeometry()
+            logo_size = round(24 * soft)
+            self.update_avatar.setPixmap(picture(f"logo-{self.asset_edition}.png", logo_size, logo_size))
+            self.update_avatar.setFixedSize(logo_size, logo_size)
+            layout.setContentsMargins(round(28 * room), round(22 * room), round(28 * room), round(22 * room))
+            layout.setSpacing(round(7 * room))
+            card.setMinimumHeight(round(244 * (1 + (scale - 1) * .50)))
+            card.updateGeometry()
+        card.set_fit(fit_card)
         self.update_clean, self.update_refresh = clean, refresh
-        message = self.label("")
-        message.setTextFormat(Qt.TextFormat.PlainText)
-        message.setProperty("mutedText", True)
-        message.setFont(control_font)
-        message.setWordWrap(True)
-        info = QHBoxLayout()
-        info.setSpacing(8)
-        self.update_avatar = self.image(f"logo-{self.asset_edition}.png", 27, 27)
-        self.update_avatar.setFixedSize(27, 27)
-        info.addWidget(self.update_avatar, 0, Qt.AlignmentFlag.AlignTop)
-        copy = QVBoxLayout()
-        copy.setSpacing(2)
-        self.update_edition_label = self.label("")
-        self.update_note = self.label("")
-        self.update_note.setFont(control_font)
-        self.update_note.setProperty("mutedText", True)
-        copy.addWidget(self.update_edition_label)
-        grid.addWidget(self.update_note, 2, 0, 1, 2)
-        copy.addWidget(message)
-        info.addLayout(copy, 1)
-        grid.addLayout(info, 1, 0)
-        self.channel_selector, self.update_action, self.update_status_label = channels, action, message
+        self.update_action, self.update_status_label = action, message
+        self.body.addWidget(card)
         self.refresh_update_controls()
-        self.body.addWidget(updates)
+        fit_card()
         self.page_restoration()
 
     def page_restoration(self):
@@ -4700,10 +4837,8 @@ class InstallerWindow(OpaqueSurface):
         self.body.addWidget(restoration)
 
     def refresh_update_controls(self):
-        # QComboBox still owns the native popup event when the selection
-        # changes. Update the existing controls without rebuilding its page.
+        # Update the existing controls without rebuilding its page.
         enabled = not (self.checking_updates or self.updating or self.cleaning_update)
-        self.channel_selector.setEnabled(enabled)
         self.update_action.setVisible(bool(self.update_available))
         self.update_action.setEnabled(enabled and not self.blocked_update_project)
         self.update_refresh.setEnabled(enabled)
@@ -4711,17 +4846,29 @@ class InstallerWindow(OpaqueSurface):
         self.update_clean.setEnabled(enabled)
         self.update_status_label.setToolTip(self.update_details)
         available = bool(self.update_available)
-        self.update_avatar.setVisible(available)
-        self.update_edition_label.setVisible(available)
-        self.update_edition_label.setText(f"{self.edition} {self.update_available}")
+        self.update_avatar.setVisible(True)
+        self.update_edition_label.setVisible(True)
+        self.update_edition_label.setText(self.edition)
+        self.update_version_badge.setText(
+            f"v{self.bridge.version}  →  v{self.update_available}" if available else f"v{self.bridge.version}")
+        if self.updating:
+            title = self.t("Updating…")
+        elif self.checking_updates:
+            title = self.t("Checking…")
+        elif self.cleaning_update:
+            title = self.t("Saving local changes…")
+        elif available:
+            title = self.t("Update available")
+        elif self.update_message:
+            title = self.t(self.update_message)
+        else:
+            title = self.t("Software Update")
+        self.update_hero_title.setText(title)
         lines = [self.t(release["summary"]) for release in self.missing_releases if release["summary"]]
         self.update_note.setText("\n".join(lines))
         self.update_note.setVisible(available and bool(lines))
-        status = (self.t("Updating…") if self.updating else self.t("Checking…") if self.checking_updates
-                  else self.t(self.update_message) if self.update_message else "")
-        if self.cleaning_update:
-            status = self.t("Saving local changes…")
-        elif self.update_message and self.update_available and enabled:
+        status = ""
+        if self.update_message and available and enabled:
             status = self.t(self.update_message)
             if self.blocked_update_project:
                 status += " (" + self.blocked_update_project + ")"
@@ -4729,7 +4876,7 @@ class InstallerWindow(OpaqueSurface):
             lines = [line for line in self.update_details.splitlines() if line.strip()
                      and not line.strip().startswith("https://")]
             if lines:
-                status += "\n" + lines[-1]
+                status = (status + "\n" if status else "") + lines[-1]
         self.update_status_label.setText(status)
         self.update_status_label.setVisible(bool(status))
 

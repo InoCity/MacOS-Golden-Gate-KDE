@@ -19,6 +19,7 @@ Animate two-finger history swipes|Animar la navegación con dos dedos|为双指�
 Theme and swipe animation|Tema y animación de deslizamiento|主题和滑动动画|Tema e animação de deslizar|Design und Wischanimation
 Native Firefox only. Installs system-wide AutoConfig. Restart Firefox to apply.|Solo para Firefox nativo. Instala AutoConfig en el sistema. Reinicia Firefox para aplicar los cambios.|仅适用于原生 Firefox。将安装系统级 AutoConfig。请重启 Firefox 以生效。|Somente Firefox nativo. Instala o AutoConfig para todo o sistema. Reinicie o Firefox para aplicar.|Nur für natives Firefox. Installiert AutoConfig systemweit. Firefox zum Anwenden neu starten.
 Save and clean local changes|Guardar y limpiar cambios locales|保存并清理本地更改|Salvar e limpar alterações locais|Lokale Änderungen sichern und bereinigen
+Update available|Actualización disponible|有可用更新|Atualização disponível|Update verfügbar
 Keep a backup in Git stash so you can update.|Guarda una copia en Git stash para poder actualizar.|将更改备份到 Git stash 后即可更新。|Guarda uma cópia no Git stash para permitir a atualização.|Sichert die Änderungen für das Update in Git Stash.
 Save local changes before updating.|Guarda los cambios locales antes de actualizar.|请先保存本地更改再更新。|Salve as alterações locais antes de atualizar.|Lokale Änderungen vor dem Update sichern.
 Saving local changes…|Guardando cambios locales…|正在保存本地更改…|Salvando alterações locais…|Lokale Änderungen werden gesichert…
