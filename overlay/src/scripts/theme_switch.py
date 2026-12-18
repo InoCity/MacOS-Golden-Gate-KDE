@@ -1217,15 +1217,19 @@ def _apply_wallpaper(
 
     # Only an explicit selection or the initial install owns the whole desktop.
     # Scheduled switches and updates target the screens we actually captured.
-    if reset or not existing:
+    if not reset and existing:
+        wp = _wallpaper_path(mode)
+        applied = _theme_wallpaper_snapshot(managed, wp) if wp and managed else []
+        if applied and all(current_by_screen.get(int(item["screen"])) == item["image"]
+                           for item in applied):
+            success = True
+        else:
+            success = bool(applied) and _apply_wallpaper_snapshot(applied, current_by_screen)
+    else:
         success, wp = _apply_theme_wallpaper(mode)
         applied = _theme_wallpaper_snapshot(current, wp) if wp else []
         if not success and applied:
             success = _apply_wallpaper_snapshot(applied)
-    else:
-        wp = _wallpaper_path(mode)
-        applied = _theme_wallpaper_snapshot(managed, wp) if wp and managed else []
-        success = bool(applied) and _apply_wallpaper_snapshot(applied, current_by_screen)
 
     if success:
         observed = [item for item in current if item["screen"] in user_screens]
@@ -1271,6 +1275,22 @@ def _set_kvantum_theme(mode: str) -> None:
         other = "mac-tahoe-liquid-kdeFinder" + ("" if mode == "dark" else "Dark")
         _run_user(["kwriteconfig6", "--file", str(chooser), "--group", "Applications", "--key", other, "--delete"], timeout=5)
         _run_user(["kwriteconfig6", "--file", str(chooser), "--group", "Applications", "--key", finder, "dolphin"], timeout=5)
+    # kvconfig is all the engine reads; writing it directly avoids the
+    # slower kvantummanager GUI wrapper on every switch.
+    config = _xdg_config() / "Kvantum/kvantum.kvconfig"
+    if _have("kwriteconfig6"):
+        try:
+            config.parent.mkdir(parents=True, exist_ok=True)
+            _run_user(
+                [
+                    "kwriteconfig6", "--file", str(config),
+                    "--group", "General", "--key", "theme", theme,
+                ],
+                timeout=10,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+        return
     if _have("kvantummanager"):
         env = os.environ.copy()
         env["QT_QPA_PLATFORM"] = "offscreen"
@@ -1282,22 +1302,6 @@ def _set_kvantum_theme(mode: str) -> None:
             )
         except subprocess.TimeoutExpired:
             pass
-        return
-
-    if not _have("kwriteconfig6"):
-        return
-    config = _xdg_config() / "Kvantum/kvantum.kvconfig"
-    try:
-        config.parent.mkdir(parents=True, exist_ok=True)
-        _run_user(
-            [
-                "kwriteconfig6", "--file", str(config),
-                "--group", "General", "--key", "theme", theme,
-            ],
-            timeout=10,
-        )
-    except (OSError, subprocess.TimeoutExpired):
-        pass
 
 
 GTK4_ADAPTIVE_CSS = """/* mac-tahoe-liquid-kde: adaptive GTK 4 */
@@ -1435,7 +1439,24 @@ def gtk4_compatible_css(source: str) -> str:
     return source + "\n" + "\n".join(swatches)
 
 
+_GTK4_CSS_REPLACEABLE_CACHE = {}
+
+
 def _gtk4_css_is_replaceable(path: Path, themes_root: Path) -> bool:
+    try:
+        info = path.lstat()
+        key = (str(path), info.st_mtime_ns, info.st_size, str(themes_root))
+    except OSError:
+        key = (str(path), None, None, str(themes_root))
+    cached = _GTK4_CSS_REPLACEABLE_CACHE.get(key)
+    if cached is not None:
+        return cached
+    result = _gtk4_css_is_replaceable_uncached(path, themes_root)
+    _GTK4_CSS_REPLACEABLE_CACHE[key] = result
+    return result
+
+
+def _gtk4_css_is_replaceable_uncached(path: Path, themes_root: Path) -> bool:
     """Whether gtk.css is generated/project-owned rather than user CSS.
 
     kde-gtk-config may write either a one-line colors import or the selected
@@ -1934,6 +1955,12 @@ def _restore_own_compiled_effects(*, refresh: bool = False) -> None:
             )
 
 
+def _apply_desktoptheme_live(theme: str) -> bool:
+    if not _have("plasma-apply-desktoptheme"):
+        return False
+    return _run_live_plasma_tool(["plasma-apply-desktoptheme", theme])
+
+
 def _apply_lookandfeel_live(laf: str, *, immediate: bool = False) -> bool:
     """Up to three attempts: 2s lead-in, then 6s between retries. On a
     fresh login plasma-apply-lookandfeel exits 0 against a not-yet-ready
@@ -2031,7 +2058,7 @@ def cycle_widget_style_live(target: str) -> bool:
         phase_ok.append(_kwrite("--file", "kdeglobals", "--group", "KDE",
                                 "--key", "widgetStyle", "Breeze"))
         phase_ok.append(bool(_broadcast_widget_style_change("Breeze")))
-        time.sleep(0.2)
+        time.sleep(0.08)
     finally:
         # Restoring the neutral widget style is cleanup, not a new appearance
         # choice. Cancellation here used to strand Breeze and leave our
@@ -2077,6 +2104,7 @@ def _apply_unlocked(mode: str, context: str = "user") -> bool:
     cursor = "MacTahoeLiquidKde-Dark" if mode == "dark" else "MacTahoeLiquidKde"
     widget = _widget_style(mode)
     laf = LAF_DARK if mode == "dark" else LAF_LIGHT
+    plasma_theme = "MacTahoeLiquidKde-Dark" if mode == "dark" else "MacTahoeLiquidKde-Light"
 
     # Record which third-party KWin effects the user has enabled before we
     # trigger the reconfigure that makes KWin re-scan effects. If one fails to
@@ -2092,14 +2120,17 @@ def _apply_unlocked(mode: str, context: str = "user") -> bool:
     # Capture before the live look-and-feel apply.  Even if a third-party LAF
     # carries wallpaper defaults, it must not erase the outgoing custom choice
     # before our per-mode state has seen it.
-    wallpaper_before = _capture_wallpapers_with_retry()
+    wallpaper_before = _capture_wallpapers_with_retry(
+        attempts=1 if context == "user" else 4,
+        wait_seconds=0.5 if context == "user" else 5)
 
     # Apply the live look-and-feel while Plasma still sees the outgoing
     # package in kdeglobals.  Writing the target package first can make the
     # live tool treat parts of the transition as already current, leaving
     # individual panel containments on the outgoing Plasma theme.
     if context not in ("install", "sync"):
-        if not _apply_lookandfeel_live(laf, immediate=context == "user"):
+        live_ok = context == "user" and _apply_desktoptheme_live(plasma_theme)
+        if not live_ok and not _apply_lookandfeel_live(laf, immediate=context == "user"):
             print(tr('theme apply: live look-and-feel apply skipped'),
                   file=sys.stderr)
 

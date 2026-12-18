@@ -19,10 +19,11 @@ import shutil
 import unicodedata
 import subprocess
 import sys
+import threading
 import time
 
 from PyQt6 import sip
-from PyQt6.QtCore import QObject, QPersistentModelIndex, QSignalBlocker, QVariantAnimation, QAbstractAnimation, QEasingCurve, QPropertyAnimation, QLibraryInfo, QLocale, QTranslator, Qt, QEvent, QFileSystemWatcher, QSettings, QStandardPaths, QPoint, QPointF, QProcess, QRectF, QSize, QTimer, QUrl
+from PyQt6.QtCore import QObject, QPersistentModelIndex, QSignalBlocker, QVariantAnimation, QAbstractAnimation, QEasingCurve, QPropertyAnimation, QLibraryInfo, QLocale, QTranslator, Qt, QEvent, QFileSystemWatcher, QSettings, QStandardPaths, QPoint, QPointF, QProcess, QRectF, QSize, QTimer, QUrl, pyqtSignal
 from PyQt6.QtGui import QBrush, QDesktopServices, QColor, QFont, QFontDatabase, QFontMetrics, QIcon, QKeySequence, QPainter, QPainterPath, QLinearGradient, QPalette, QPen, QPixmap, QPolygonF, QRegion, QShortcut
 from PyQt6.QtWidgets import (
     QApplication, QAbstractItemView, QMenu, QStyleOptionMenuItem, QStyleFactory, QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFrame,
@@ -273,8 +274,50 @@ def search_text(value):
                    if not unicodedata.combining(char))
 
 
+_PICTURE_CACHE = {}
+_USER_WALLPAPER_THUMBNAILS = {}
+_USER_WALLPAPER_DIGESTS = {}
+_USER_WALLPAPER_LOADING = set()
+
+
+def _read_user_wallpaper(path, key, emit):
+    """Decode a user wallpaper thumbnail away from the settings UI thread."""
+    try:
+        try:
+            with path.open("rb") as stream:
+                digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        except OSError:
+            _USER_WALLPAPER_THUMBNAILS[key] = None
+            return
+        if digest in BUNDLED_WALLPAPER_HASHES:
+            _USER_WALLPAPER_THUMBNAILS[key] = None
+            return
+        from PyQt6.QtGui import QImageReader
+        reader = QImageReader(str(path))
+        reader.setAutoTransform(True)
+        size = reader.size()
+        if size.isValid():
+            reader.setScaledSize(size.scaled(300, 168, Qt.AspectRatioMode.KeepAspectRatio))
+        image = reader.read()
+        if image.isNull():
+            _USER_WALLPAPER_THUMBNAILS[key] = None
+            return
+        _USER_WALLPAPER_THUMBNAILS[key] = image
+        _USER_WALLPAPER_DIGESTS[key] = digest
+        try:
+            emit(key, digest, image)
+        except RuntimeError:
+            pass
+    finally:
+        _USER_WALLPAPER_LOADING.discard(key)
+
+
 def picture(name, width, height, other=None, *, cover=False, crop=None):
     """Contain full screenshots; diagonal splits share the same canvas."""
+    key = (name, width, height, other, cover, crop)
+    cached = _PICTURE_CACHE.get(key)
+    if cached is not None:
+        return QPixmap(cached)
     canvas = QPixmap(width*2, height*2)
     canvas.fill(Qt.GlobalColor.transparent)
     painter = QPainter(canvas)
@@ -306,7 +349,8 @@ def picture(name, width, height, other=None, *, cover=False, crop=None):
         painter.drawLine(start, end)
     painter.end()
     canvas.setDevicePixelRatio(2)
-    return canvas
+    _PICTURE_CACHE[key] = canvas
+    return QPixmap(canvas)
 
 
 def _bundled_font_faces(archive_path, names):
@@ -2151,6 +2195,8 @@ class ApplyScreen(QWidget):
 
 
 class InstallerWindow(OpaqueSurface):
+    wallpaperThumbnailReady = pyqtSignal(object, str, object)
+
     def __init__(self, bridge, *, uninstall=False, mode="install", section=None, widget=None):
         # Fusion ships with Qt. Use it only in this installer process so native
         # controls cannot acquire Breeze/Kvantum geometry or transparent fills.
@@ -2169,6 +2215,9 @@ class InstallerWindow(OpaqueSurface):
         self.control_palette = installer_palette(dark)
         self.setPalette(self.control_palette)
         self.bridge = bridge
+        self.wallpaperThumbnailReady.connect(self.wallpaper_thumbnail_ready,
+                                             Qt.ConnectionType.QueuedConnection)
+        self._wallpaper_content = None
         self.accent_motion = QVariantAnimation(self)
         self.accent_motion.setEasingCurve(QEasingCurve.Type.InOutCubic)
         self.accent_motion.valueChanged.connect(self.paint_accent)
@@ -5217,6 +5266,7 @@ class InstallerWindow(OpaqueSurface):
 
         self.user_wallpaper_buttons = {}
         self.user_wallpaper_images = {}
+        self._wallpaper_content = self.content
         self.wallpaper_strip, self.wallpaper_tiles = self.image_gallery("Wallpaper")
         options.addWidget(self.wallpaper_strip)
         group = self.cards("wallpaper", self.wallpaper_items(WALLPAPER_ORDER, 232, 130),
@@ -5253,23 +5303,38 @@ class InstallerWindow(OpaqueSurface):
         if package_image and name in LEGACY_WALLPAPER_PACKAGES:
             return
         try:
-            with path.open("rb") as stream:
-                digest = hashlib.file_digest(stream, "sha256").hexdigest()
+            stat = path.stat()
         except OSError:
             return
-        if digest in BUNDLED_WALLPAPER_HASHES:
+        key = (str(path), stat.st_mtime_ns, stat.st_size)
+        if key in _USER_WALLPAPER_THUMBNAILS:
+            image = _USER_WALLPAPER_THUMBNAILS[key]
+            if image is not None:
+                self._add_user_wallpaper_card(path, name, _USER_WALLPAPER_DIGESTS.get(key, key[0]), image)
             return
+        if key not in _USER_WALLPAPER_LOADING:
+            _USER_WALLPAPER_LOADING.add(key)
+            threading.Thread(target=_read_user_wallpaper,
+                             args=(path, key, self.wallpaperThumbnailReady.emit),
+                             daemon=True).start()
+
+    def wallpaper_thumbnail_ready(self, key, digest, image):
+        if image is None:
+            return
+        if self.page != "desktop" or self.inline_review or self.content is not self._wallpaper_content:
+            return
+        if not hasattr(self, "wallpaper_tiles") or not hasattr(self, "user_wallpaper_buttons"):
+            return
+        path = Path(key[0])
+        if path in self.user_wallpaper_buttons:
+            return
+        package_image = path.parent.name in ("images", "images_dark") and path.parent.parent.name == "contents"
+        name = path.parents[2].name if package_image else path.name
+        self._add_user_wallpaper_card(path, name, digest, image)
+
+    def _add_user_wallpaper_card(self, path, name, digest, image):
         if digest in self.user_wallpaper_images:
             self.user_wallpaper_buttons[path] = self.user_wallpaper_images[digest]
-            return
-        from PyQt6.QtGui import QImageReader
-        reader = QImageReader(str(path))
-        reader.setAutoTransform(True)
-        size = reader.size()
-        if size.isValid():
-            reader.setScaledSize(size.scaled(300, 168, Qt.AspectRatioMode.KeepAspectRatio))
-        image = reader.read()
-        if image.isNull():
             return
         canvas = QPixmap(232, 130)
         canvas.fill(self.palette().mid().color())

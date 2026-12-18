@@ -232,7 +232,10 @@ Item {
                     const next = light ? "dark" : "light";
                     pendingMode = next;
                     pendingTimer.restart();
-                    commands.run(next);
+                    if (!appearance.select(next)) {
+                        pendingMode = "";
+                        pendingTimer.stop();
+                    }
                 }
                 Connections {
                     target: appearance
