@@ -68,7 +68,6 @@ Item {
             if (!onGlass) view.closeRequested();
         }
     }
-    Network.EnabledConnections { id: wireless }
     Network.NetworkModel { id: nativeConnections }
     property var connections: nativeConnections
     Instantiator {

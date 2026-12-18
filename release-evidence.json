@@ -1,27 +1,23 @@
 {
-  "version": "0.113.2",
+  "version": "0.116.0",
   "gallery_commit": "df8ff9cae25fdc95ccd7b4e3912e16f5b8bd6d8c",
-  "scope": "v0.113.2 restores translated installer help for the current reset instructions and adds the optional terminal help and option error in all 15 catalogs.",
+  "scope": "Sync to upstream v0.116.0 and merge the 11 overlay files that upstream also changed, preserving Golden Gate performance, settings, theme and icon-color fixes.",
   "checks": [
     {
-      "command": "Verified Golden Gate v0.113.1 CI run 50152992517 and Tahoe workflow 50154128000 for v0.113.2, including tag, version, manifest, checker and archive checksum.",
+      "command": "Verified upstream v0.116.0 tag 7a8d814a02e6, tahoe-source.json SHA-256 and pinned archive SHA-256; merged upstream v0.113.2..v0.116.0 changes into 11 overlay files with 9 clean and 2 manually resolved QML merges.",
       "result": "passed"
     },
     {
-      "command": "Ran 33 wrapper release and update tests. Prepared the published archive with Golden Gate defaults and verified all changed files against the pinned source.",
+      "command": "Ran python3 -m pytest tests -q: 82 passed.",
       "result": "passed"
     },
     {
-      "command": "Ran 270 shared multilingual, localization and installer UI cases, including the 15 previously failing cases. Verified both public help and incompatible terminal options in all 15 translations through the wrapper.",
-      "result": "passed"
-    },
-    {
-      "command": "Used ./installer --check-update, --update and --check-update from v0.113.1 on Recommended with local metadata. Verified 8c852b832953, the offered summary, clean checkout and saved channel.",
+      "command": "Compiled the merged overlay Python files, checked for unresolved merge markers, and ran git diff --check.",
       "result": "passed"
     }
   ],
   "captures": [],
-  "approval": "On 2026-12-17 the maintainer requested the dependency and desktop performance fixes from the v0.113.0 review. CI revealed a missing translated help key after the reset description changed. The repository directs nonvisual corrections to Recommended. There are no intended appearance changes.",
-  "coverage_limits": "The previous wrapper CI covered v0.113.1. This patch corrects translated help only. Desktop measurements are reused from the identical implementation in v0.113.1. Prepublication updates used local metadata.",
-  "source_sha256": "552b3f4242feff40897f441e9f16c857ec7282547e237e15068d57d64f098ae1"
+  "approval": "On 2026-12-18 the maintainer requested an upstream update that preserves Golden Gate fixes and publishes a new release.",
+  "coverage_limits": "Wrapper tests and static merge checks only. No Plasma desktop, VM, fresh installer staging or physical install was run in this environment. Desktop and performance checks for upstream v0.116.0 are reused from upstream evidence.",
+  "source_sha256": "84e4ca0f50f27fb95c9e85b80a33b6fb353555b585e8cc2d6f42227850a6bd31"
 }
