@@ -4994,7 +4994,7 @@ class InstallerWindow(OpaqueSurface):
         self.update_version_badge.setText(
             f"v{self.bridge.version}  →  v{self.update_available}" if available else f"v{self.bridge.version}")
         if self.updating:
-            title = self.t("Updating…")
+            title = self.t("Preparing…")
         elif self.checking_updates:
             title = self.t("Checking…")
         elif self.cleaning_update:
@@ -6118,7 +6118,7 @@ class InstallerWindow(OpaqueSurface):
 
         if self.page == "updates":
             self.body.addWidget(section_heading(self, self.update_title(), top=0))
-            self.body.addWidget(self.label("Updating…"))
+            self.body.addWidget(self.label("Preparing…"))
             progress = QProgressBar()
             progress.setAccessibleName(self.t("Software Update"))
             progress.setRange(0, 0)
