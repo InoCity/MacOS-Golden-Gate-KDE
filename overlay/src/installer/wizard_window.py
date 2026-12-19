@@ -2306,6 +2306,7 @@ class InstallerWindow(OpaqueSurface):
         self.reinstall_requested = False
         self.review_version = ""
         self.reopen_settings_section = None
+        self.reopen_source = None
         self.appearance_process = None
         self.appearance_error = ""
         if self.settings_mode:
@@ -3297,19 +3298,12 @@ class InstallerWindow(OpaqueSurface):
             if self.page == "updates" and not self.inline_review:
                 self.refresh_update_controls()
             return
+        review_version = self.review_version
+        prepared = ""
         if not error:
-            from release_updates import update_env, update_launcher
-            import sys
-            env = update_env()
-            env["MAC_TAHOE_REVIEW_UPDATE"] = self.review_version
-            try:
-                prepared = self.bridge.preparedUpdateLauncher()
-                if prepared and (prepared.resolve() != prepared or not prepared.is_file()
-                                 or (prepared.parent / "VERSION").read_text().strip() != self.review_version):
-                    raise ValueError("The selected release could not be loaded.")
-                os.execve(sys.executable, [sys.executable, str(prepared or update_launcher()), "--mode=settings", "--section=updates"], env)
-            except (OSError, RuntimeError, ValueError) as exc:
-                error = str(exc)
+            prepared = self.bridge.preparedUpdateSource()
+            if not prepared or not Path(prepared, "installer").is_file():
+                error = "The selected release could not be loaded."
         self.updating = False
         self.set_inline_review(False)
         self.review_version = ""
@@ -3318,7 +3312,14 @@ class InstallerWindow(OpaqueSurface):
                                             if "MTTKDE_UPDATE_DIRTY=" + name in error.splitlines()), "")
         self.update_message = ("Save local changes before updating." if self.blocked_update_project
                                else "Could not update. Refresh to try again.")
-        self.render()
+        if error:
+            self.render()
+            return
+        self.update_message = ""
+        self.update_details = ""
+        self.reopen_source = prepared
+        self.bridge.setInstallSource(prepared)
+        self.open_settings_operation("summary", reinstall=True, update_version=review_version)
 
     def update_returned(self):
         self.updating = False

@@ -1,23 +1,27 @@
 {
-  "version": "0.116.1",
+  "version": "0.116.2",
   "gallery_commit": "df8ff9cae25fdc95ccd7b4e3912e16f5b8bd6d8c",
-  "scope": "Fork patch release: adapt the Software Update card to wrapped changelog text and remove CI results from fork release notes.",
+  "scope": "Fork patch release: fix the Software Update flow so the selected release loads, keep the Settings window visible while the update prepares, and report the fork release version in prepared installs.",
   "checks": [
     {
-      "command": "Offscreen PyQt check at 1100, 900, 720, 640 and 520 px widths and with two long release summaries: the changelog label height matched heightForWidth and the card grew without clipping.",
+      "command": "Offscreen PyQt check: update card growth and removal of CI results from fork releases (carried from v0.116.1).",
       "result": "passed"
     },
     {
-      "command": "Removed [CI results] from the release workflow template and updated the published v0.113.2 and v0.116.0 release notes.",
+      "command": "Verified bootstrap prepare writes overlay/VERSION into the prepared source; overlay/VERSION matches VERSION 0.116.2.",
       "result": "passed"
     },
     {
-      "command": "Ran python3 -m pytest tests -q: 82 passed; compiled wizard_window.py; ran git diff --check.",
+      "command": "Compiled installer_ui.py and wizard_window.py; ran python3 -m pytest tests -q: 82 passed; ran git diff --check.",
+      "result": "passed"
+    },
+    {
+      "command": "Focused flow check: update worker runs the fork launcher --update, prepares the selected source without relaunching the window, and the Settings bridge targets the prepared source for installation.",
       "result": "passed"
     }
   ],
   "captures": [],
-  "approval": "On 2026-12-18 the maintainer requested the update card layout fix and removal of CI results from fork releases.",
-  "coverage_limits": "Offscreen Qt layout checks only; no live Plasma desktop or VM run. Upstream v0.116.0 implementation and desktop evidence remain unchanged.",
-  "source_sha256": "a322b951dc407ec027a13b50c8fc8faf70d4fc2db5946ac221ce6313cca57994"
+  "approval": "On 2026-12-19 the maintainer requested a fix for the selected-release error during updates and for the update window to stay visible from start to end.",
+  "coverage_limits": "Automated checks only; no live Plasma desktop or VM run. The in-window update flow was verified by code path and isolated staging, not a full desktop install.",
+  "source_sha256": "6433caee97088454808071bf0c0a5ea58b916a2322cd09484c310ba326a02fba"
 }

@@ -1,0 +1,1 @@
+Fixes the Software Update flow so the selected release loads and the Settings window stays open from the start to the end of the update. Prepared installs now report the Golden Gate release version.

@@ -436,6 +436,7 @@ def _make_installer_bridge():
             super().__init__(parent)
             self.clean_project = clean_project
             self.prepared_launcher = None
+            self.install_source = ""
             self.requested_version = parent.requested_update
 
         def run(self) -> None:
@@ -446,19 +447,32 @@ def _make_installer_bridge():
                         save_local_changes(self.clean_project)
                         self.result.emit("")
                         return
-                    env = update_env() | {"MTTKDE_SETTINGS_UPDATE": "1",
-                                          "MTTKDE_SETTINGS_VERSION": self.requested_version}
-                    proc = subprocess.run([sys.executable, str(update_launcher()), "--update"],
+                    env = update_env()
+                    launcher = update_launcher()
+                    proc = subprocess.run([sys.executable, str(launcher), "--update"],
                                           env=env, capture_output=True, text=True, timeout=180)
                     message = (proc.stdout + proc.stderr).strip()
-                    if proc.returncode == 0:
-                        ready = re.fullmatch(r"MTTKDE_UPDATE_READY=([0-9a-f]{40})", proc.stdout.strip())
-                        if ready:
-                            from cli import settings_release_path
-                            self.prepared_launcher = settings_release_path(ready[1]) / "installer"
-                        elif "MTTKDE_UPDATE_READY" in proc.stdout:
-                            raise ValueError("Invalid prepared release response.")
-                    self.result.emit("" if proc.returncode == 0 else message or "Update failed.")
+                    if proc.returncode != 0:
+                        self.result.emit(message or "Update failed.")
+                        return
+                    # A dirty fork checkout may advance a separate worktree.
+                    for line in proc.stdout.splitlines():
+                        if line.startswith("Updated Golden Gate to ") and " in " in line:
+                            candidate = Path(line.rsplit(" in ", 1)[1].strip()) / launcher.name
+                            if candidate.is_file():
+                                launcher = candidate
+                    prepared = subprocess.run([sys.executable, str(launcher), "--prepare"],
+                                              env=env | {"MAC_TAHOE_NO_UPDATE_CHECK": "true"},
+                                              capture_output=True, text=True, timeout=300)
+                    output = prepared.stdout.strip().splitlines()
+                    source = Path(output[-1]) if output else None
+                    if (prepared.returncode != 0 or source is None or not source.is_dir()
+                            or not (source / "installer").is_file()
+                            or (source / "VERSION").read_text().strip() != self.requested_version):
+                        raise ValueError("The selected release could not be loaded.")
+                    self.install_source = str(source.resolve())
+                    self.prepared_launcher = source / "installer"
+                    self.result.emit("")
                 except (OSError, ValueError, subprocess.SubprocessError) as exc:
                     self.result.emit(str(exc))
                 return
@@ -497,6 +511,7 @@ def _make_installer_bridge():
             self._update_install_thread = None
             self.settings_updates = False
             self.requested_update = ""
+            self.install_source = ""
             self._language = get_language()
             self._choices = None
             self.summary = ProgressModel()
@@ -713,7 +728,8 @@ def _make_installer_bridge():
                 QProcess.ProcessChannelMode.MergedChannels)
             proc = self._proc
             proc.readyReadStandardOutput.connect(lambda: self._from_process(proc, self._read_output))
-            self._proc.setWorkingDirectory(str(REPO_ROOT))
+            install_root = self.installSourceRoot()
+            self._proc.setWorkingDirectory(str(install_root))
             proc.finished.connect(lambda code, status: self._from_process(proc, self._on_proc_finished, code, status))
             proc.errorOccurred.connect(lambda error: self._from_process(proc, self._on_proc_error, error))
             # Mark busy before start(): FailedToStart may be delivered as soon
@@ -721,10 +737,12 @@ def _make_installer_bridge():
             # writer of the state rather than being overwritten below.
             self._running = True
             self.runningChanged.emit()
+            supervisor = (install_root / "src/installer/installer_ui.py"
+                          if self.install_source else Path(__file__).resolve())
             self._proc.start(
                 sys.executable,
                 [
-                    str(Path(__file__).resolve()),
+                    str(supervisor),
                     "--supervise", action,
                     "--progress-file", self._progress_file,
                     "--cancel-file", self._cancel_file,
@@ -780,6 +798,17 @@ def _make_installer_bridge():
 
         def preparedUpdateLauncher(self):
             return self._update_install_thread.prepared_launcher if self._update_install_thread else None
+
+        def preparedUpdateSource(self):
+            return self._update_install_thread.install_source if self._update_install_thread else ""
+
+        @pyqtSlot(str)
+        def setInstallSource(self, source: str) -> None:
+            candidate = Path(source) if source else None
+            self.install_source = str(candidate.resolve()) if candidate and candidate.is_dir() else ""
+
+        def installSourceRoot(self) -> Path:
+            return Path(self.install_source) if self.install_source else REPO_ROOT
 
         def _start_update_worker(self, project=None):
             if self._running or (self._update_install_thread and self._update_install_thread.isRunning()):
@@ -1041,7 +1070,8 @@ def _launch_preview_pyqt(uninstall=False, *, mode="install", section=None, widge
             instance.close()
 
     if result == 0 and window.reopen_settings_section is not None:
-        os.execv(sys.executable, [sys.executable, str(REPO_ROOT / "installer"),
+        reopen_root = Path(window.reopen_source) if window.reopen_source else REPO_ROOT
+        os.execv(sys.executable, [sys.executable, str(reopen_root / "installer"),
                                   "--mode=settings", "--section", window.reopen_settings_section])
     return result
 
