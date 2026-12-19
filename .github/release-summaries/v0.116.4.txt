@@ -1,0 +1,1 @@
+Skips installer notices that need no action, shows only recent Plasma events in diagnostics, removes unused prepared-source caches after updates, and keeps the wrapper tests in English with forwarded arguments.

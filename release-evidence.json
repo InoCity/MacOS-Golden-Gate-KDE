@@ -1,27 +1,27 @@
 {
-  "version": "0.116.3",
+  "version": "0.116.4",
   "gallery_commit": "df8ff9cae25fdc95ccd7b4e3912e16f5b8bd6d8c",
-  "scope": "Fork patch release: skip installer warnings that do not apply (Firefox not installed, boot splash disabled, optional plasmoid, custom GTK4 CSS) and keep the Dock 'Show recent apps' preference across updates and reinstalls.",
+  "scope": "Fork patch release: skip notices that need no action (Firefox profile, GTK appmenu module, Plymouth/GRUB auto-patch, health checks), show only the last 24h of Plasma events in diagnostics, prune unused prepared sources when the new Settings window starts, keep the wrapper test launcher in English with forwarded arguments, and update theme-switch tests to the fork behavior.",
   "checks": [
     {
-      "command": "Firefox step check: no Firefox installed and no profile -> no warning; Firefox installed without a profile -> warning shown.",
+      "command": "Wrapper tests: python3 -m pytest tests -q -> 82 passed.",
       "result": "passed"
     },
     {
-      "command": "Plymouth check: cmdline/bootloader/hook/nosplash/plymouth.enable=0 cases returned the expected disabled or active result; this host is detected as having the boot splash disabled.",
+      "command": "Staging (v0.116.3 cache + local overlay): test_firefox, test_preflight, test_plymouth_step and test_globalmenu_step -> 185 passed; test_theme_switch -> 122 passed with LC_ALL=C.",
       "result": "passed"
     },
     {
-      "command": "installed_choices() returns the live mactahoewidgetsrc ShowRecentApps value even when the saved installer options contain an older value.",
+      "command": "Fresh prepared cache f5879231747a8c6f3e0e: VERSION 0.116.3 source, 63 overlay files matched byte-for-byte, defaults.json matched, a second --prepare reused the cache; test_firefox, test_preflight, test_plymouth_step, test_globalmenu_step, test_installer_progress and test_theme_switch -> 332 passed.",
       "result": "passed"
     },
     {
-      "command": "Staging tests: test_firefox.py, test_plymouth_step.py and test_preflight.py -> 179 passed. test_theme_switch.py and test_cli.py show only failures that already exist in the v0.116.2 cache. Wrapper python3 -m pytest tests -q -> 82 passed. py_compile and git diff --check ok.",
+      "command": "prune_old_caches removed the old 455e42539c095f755a56 cache and the stale 12350f6380145d6edf1e and 16d031978bbcb9c2aa7f caches (no users, valid markers); py_compile and git diff --check ok.",
       "result": "passed"
     }
   ],
   "captures": [],
-  "approval": "On 2026-12-19 the maintainer requested skip-when-not-applicable installer detections and preservation of user Dock preferences across updates.",
-  "coverage_limits": "Automated and isolated checks only; no live Plasma desktop or VM install was run. The in-app update path was not executed end to end.",
-  "source_sha256": "a331c744f17e69299e1d384d157d44899f92593d87c1534ad3e368422c2a09d4"
+  "approval": "On 2026-12-19 the maintainer requested skip-when-not-applicable installer notices, automatic removal of old prepared-source caches after updates, a local system update to the latest changes, old cache cleanup, a plasmashell restart and the v0.116.4 release.",
+  "coverage_limits": "Automated and isolated checks only; no live Plasma desktop or VM install was run. The Settings window was not opened visually after the local update; the in-app updater path was not executed end to end. The combined cache run also reported one teardown ERROR from the suite's live-state guard detecting the real plasmashell writing ~/.config/plasmarc; the guard restored the file and the isolated test passes. The plasmashell user service was restarted and is active.",
+  "source_sha256": "7826fd9f53e473b91eb593e4d502042da50425752297d7ae7eb345e641ef320d"
 }
