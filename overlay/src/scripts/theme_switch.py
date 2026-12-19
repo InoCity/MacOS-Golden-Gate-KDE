@@ -1647,7 +1647,10 @@ def _apply_local_extras(mode: str, *, accent_assets: tuple[Path, ...] | None = N
                         gtk4_css.unlink()
                     gtk4_css.symlink_to(target)
                 else:
-                    print(tr('theme apply: custom gtk4 gtk.css preserved; Nautilus theme override skipped'), file=sys.stderr)
+                    # A user-customized gtk.css is preserved on purpose. This is
+                    # expected, not a warning: stay silent so the installer does
+                    # not report the apply step as completed with warnings.
+                    pass
             except OSError as exc:
                 print(tr('theme apply: gtk4 gtk.css link skipped: {exc}', exc=exc),
                       file=sys.stderr)

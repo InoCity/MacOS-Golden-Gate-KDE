@@ -1,27 +1,27 @@
 {
-  "version": "0.116.2",
+  "version": "0.116.3",
   "gallery_commit": "df8ff9cae25fdc95ccd7b4e3912e16f5b8bd6d8c",
-  "scope": "Fork patch release: fix the Software Update flow so the selected release loads, keep the Settings window visible while the update prepares, and report the fork release version in prepared installs.",
+  "scope": "Fork patch release: skip installer warnings that do not apply (Firefox not installed, boot splash disabled, optional plasmoid, custom GTK4 CSS) and keep the Dock 'Show recent apps' preference across updates and reinstalls.",
   "checks": [
     {
-      "command": "Offscreen PyQt check: update card growth and removal of CI results from fork releases (carried from v0.116.1).",
+      "command": "Firefox step check: no Firefox installed and no profile -> no warning; Firefox installed without a profile -> warning shown.",
       "result": "passed"
     },
     {
-      "command": "Verified bootstrap prepare writes overlay/VERSION into the prepared source; overlay/VERSION matches VERSION 0.116.2.",
+      "command": "Plymouth check: cmdline/bootloader/hook/nosplash/plymouth.enable=0 cases returned the expected disabled or active result; this host is detected as having the boot splash disabled.",
       "result": "passed"
     },
     {
-      "command": "Compiled installer_ui.py and wizard_window.py; ran python3 -m pytest tests -q: 82 passed; ran git diff --check.",
+      "command": "installed_choices() returns the live mactahoewidgetsrc ShowRecentApps value even when the saved installer options contain an older value.",
       "result": "passed"
     },
     {
-      "command": "Focused flow check: update worker runs the fork launcher --update, prepares the selected source without relaunching the window, and the Settings bridge targets the prepared source for installation.",
+      "command": "Staging tests: test_firefox.py, test_plymouth_step.py and test_preflight.py -> 179 passed. test_theme_switch.py and test_cli.py show only failures that already exist in the v0.116.2 cache. Wrapper python3 -m pytest tests -q -> 82 passed. py_compile and git diff --check ok.",
       "result": "passed"
     }
   ],
   "captures": [],
-  "approval": "On 2026-12-19 the maintainer requested a fix for the selected-release error during updates and for the update window to stay visible from start to end.",
-  "coverage_limits": "Automated checks only; no live Plasma desktop or VM run. The in-window update flow was verified by code path and isolated staging, not a full desktop install.",
-  "source_sha256": "6433caee97088454808071bf0c0a5ea58b916a2322cd09484c310ba326a02fba"
+  "approval": "On 2026-12-19 the maintainer requested skip-when-not-applicable installer detections and preservation of user Dock preferences across updates.",
+  "coverage_limits": "Automated and isolated checks only; no live Plasma desktop or VM install was run. The in-app update path was not executed end to end.",
+  "source_sha256": "a331c744f17e69299e1d384d157d44899f92593d87c1534ad3e368422c2a09d4"
 }

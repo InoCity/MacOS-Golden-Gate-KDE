@@ -244,6 +244,11 @@ def installed_choices() -> dict | None:
                     if stored.get("install_settings", True):
                         stored["liquid_menu_settings"] = liquid_menu_settings()
                     stored["widget_dimming"] = widget_dimming()
+                    # The Dock toggle in Settings writes directly to
+                    # mactahoewidgetsrc. The step's saved options can be older,
+                    # so always take the current value to keep user choices
+                    # across updates and reinstalls.
+                    stored["dock_show_recents"] = dock_recents_enabled()
                     stored["always_show_spotlight"] = always_show_spotlight()
                     from material_templates import live_blend
                     options = validate(stored)

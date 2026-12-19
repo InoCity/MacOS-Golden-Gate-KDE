@@ -1,0 +1,1 @@
+Skips installer warnings when Firefox is not installed or the boot splash is disabled, removes the optional-plasmoid and custom GTK4 CSS noise notes, and keeps the Dock "Show recent apps" preference across updates and reinstalls.
