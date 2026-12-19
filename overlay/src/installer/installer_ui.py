@@ -629,8 +629,8 @@ def _make_installer_bridge():
             return "\n".join(lines)
 
         def diagnosticText(self) -> str:
-            from theme_switch import plasma_log
-            events = plasma_log()
+            from theme_switch import recent_plasma_log
+            events = recent_plasma_log()
             header = self._diagnostic_header
             if events:
                 header += "\n\nRecent Plasma events (UTC)\n" + events
@@ -988,6 +988,11 @@ def _launch_preview_pyqt(uninstall=False, *, mode="install", section=None, widge
         from wizard_window import InstallerWindow
     except ImportError:
         return -1
+    try:
+        from release_updates import prune_old_caches
+        prune_old_caches()
+    except Exception:
+        pass
     # Font matching probes SF Pro before falling back for complex scripts.
     QLoggingCategory.setFilterRules("qt.text.font.db.info=false")
     os.environ.setdefault("QT_NO_XDG_DESKTOP_PORTAL", "1")

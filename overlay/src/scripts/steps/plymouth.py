@@ -181,7 +181,7 @@ def _patch_grub_add_splash() -> bool:
     match = _GRUB_CMDLINE_RE.search(text)
     if match is None:
         # Non-standard config — refuse to invent the line.
-        warn(tr('{GRUB_DEFAULT} has no GRUB_CMDLINE_LINUX_DEFAULT line — skipping auto-patch', GRUB_DEFAULT=GRUB_DEFAULT))
+        info(tr('{GRUB_DEFAULT} has no GRUB_CMDLINE_LINUX_DEFAULT line — skipping auto-patch', GRUB_DEFAULT=GRUB_DEFAULT))
         return False
 
     prefix, quote, params, suffix = match.groups()
@@ -313,7 +313,7 @@ def _ensure_script_plugin() -> bool:
     if script_plugin.is_file():
         return True
     pkg = package_for("plymouth-script-plugin", "plymouth")
-    warn(tr('{script_plugin} missing — installing {pkg}...', script_plugin=script_plugin, pkg=pkg))
+    info(tr('{script_plugin} missing — installing {pkg}...', script_plugin=script_plugin, pkg=pkg))
     if not pkg_install(pkg):
         warn(tr('Plymouth script plugin install failed — leaving previous splash active'))
         return False
@@ -481,7 +481,7 @@ def _read_previous() -> str:
 def install() -> None:
     missing = [tool for tool in plymouth_tools() if not have(tool)]
     if missing:
-        warn(tr('{PLYMOUTH_BIN} not found — skipping boot splash', PLYMOUTH_BIN=", ".join(missing)))
+        info(tr('{PLYMOUTH_BIN} not found — skipping boot splash', PLYMOUTH_BIN=", ".join(missing)))
         return
 
     previous = _current_default_theme()

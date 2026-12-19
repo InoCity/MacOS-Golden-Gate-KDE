@@ -5,8 +5,11 @@
 # A REWRITE BASED ON THIS IMPLEMENTATION STILL DRAWS ON TAHOE. CREDIT THE SOURCE.
 
 """Per-user release channel and desktop update notification delivery."""
+import fcntl
 import json
 import os
+import re
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -40,6 +43,94 @@ def update_launcher():
     if (REPO_ROOT / ".golden-gate-ready").is_file():
         return REPO_ROOT.parent.parent / "installer"
     return REPO_ROOT / "installer"
+
+
+def _active_caches(cache: Path) -> set[Path]:
+    """Prepared snapshots that a running process still uses."""
+    active: set[Path] = set()
+    try:
+        processes = list(Path("/proc").iterdir())
+    except OSError:
+        return active
+    for process in processes:
+        if not process.name.isdecimal():
+            continue
+        links = []
+        for name in ("cwd", "exe"):
+            try:
+                links.append(os.readlink(process / name))
+            except OSError:
+                pass
+        try:
+            links.extend(os.readlink(fd) for fd in (process / "fd").iterdir())
+        except OSError:
+            pass
+        for link in links:
+            try:
+                relative = Path(link).resolve(strict=False).relative_to(cache)
+            except (OSError, ValueError):
+                continue
+            if relative.parts:
+                active.add(cache / relative.parts[0])
+    return active
+
+
+def prune_old_caches(root: Path | None = None) -> None:
+    """Remove old prepared-source snapshots after an update.
+
+    Called when the new Settings window starts, after the old window has
+    released the previous snapshot. Snapshots still in use are left for the
+    next launch. Non-cache checkouts are ignored.
+    """
+    root = (root or REPO_ROOT).resolve()
+    if (root.parent.name != "build"
+            or not re.fullmatch(r"[0-9a-f]{20}", root.name)):
+        return
+    cache = root.parent
+    # A reopened process can keep leases inherited across execv. Drop the
+    # ones that point to old snapshots; the current one stays open.
+    current_marker = str(root / ".golden-gate-ready")
+    try:
+        own_fds = list(Path("/proc/self/fd").iterdir())
+    except OSError:
+        own_fds = []
+    for fd in own_fds:
+        try:
+            target = os.readlink(fd)
+        except OSError:
+            continue
+        if target.endswith("/.golden-gate-ready") and target != current_marker:
+            try:
+                os.close(int(fd.name))
+            except (OSError, ValueError):
+                pass
+    active = _active_caches(cache)
+    try:
+        entries = list(cache.iterdir())
+    except OSError:
+        return
+    for entry in entries:
+        if (entry.is_symlink() or not entry.is_dir() or entry.name == root.name
+                or not re.fullmatch(r"[0-9a-f]{20}", entry.name)):
+            continue
+        if entry in active:
+            continue
+        marker = entry / ".golden-gate-ready"
+        try:
+            fd = os.open(marker, os.O_RDONLY | os.O_NOFOLLOW)
+        except OSError:
+            continue
+        try:
+            with os.fdopen(fd) as lease:
+                if not re.fullmatch(r"(?:local-development|[0-9a-f]{40})\n", lease.read()):
+                    continue
+                try:
+                    fcntl.flock(lease, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError:
+                    continue
+                shutil.rmtree(entry, ignore_errors=True)
+        except OSError:
+            continue
 
 
 def update_env():

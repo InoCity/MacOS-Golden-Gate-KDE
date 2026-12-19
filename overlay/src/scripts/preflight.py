@@ -17,7 +17,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from log import fail, note, ok, step, warn
+from log import fail, info, note, ok, step, warn
 from distro import (
     Qt6PathsMissing,
     plasma_version_probe_cmds,
@@ -361,7 +361,7 @@ def _check_kded_running() -> bool:
     """kded6 hosts the live-apply services; when it's down, live
     ``plasma-apply-lookandfeel`` calls succeed but silently no-op."""
     if not shutil.which("pgrep"):
-        warn(tr('pgrep not on PATH — skipping kded6 health check (install procps-ng to enable)'))
+        info(tr('pgrep not on PATH — skipping kded6 health check (install procps-ng to enable)'))
         return True
     try:
         res = subprocess.run(
@@ -369,7 +369,7 @@ def _check_kded_running() -> bool:
             check=False, capture_output=True, text=True, timeout=5,
         )
     except (subprocess.TimeoutExpired, OSError) as exc:
-        warn(tr('could not probe kded6 ({exc}) — skipping', exc=exc))
+        info(tr('could not probe kded6 ({exc}) — skipping', exc=exc))
         return True
     if res.returncode != 0:
         warn(tr('kded6 is not running — live theme apply may silently no-op. After install: `kquitapp6 kded6 && kded6 &` (or log out and back in).'))
@@ -393,7 +393,7 @@ def _check_disk_space() -> bool:
         qt_dir = qt6_plugins_dir()
     except Qt6PathsMissing:
         # Step 3 already failed with a hint; nothing useful to add.
-        warn(tr('disk space probe skipped — Qt6 plugin dir unknown'))
+        info(tr('disk space probe skipped — Qt6 plugin dir unknown'))
         return True
 
     # Walk up to the nearest existing parent (leaf may not exist yet).
@@ -403,7 +403,7 @@ def _check_disk_space() -> bool:
     try:
         usr_free_mb = shutil.disk_usage(str(probe)).free // (1024 * 1024)
     except OSError as exc:
-        warn(tr('could not stat {probe} for free space ({exc}) — skipping', probe=probe, exc=exc))
+        info(tr('could not stat {probe} for free space ({exc}) — skipping', probe=probe, exc=exc))
         return True
     print(tr('  free on {probe}: {usr_free_mb} MB', probe=probe, usr_free_mb=usr_free_mb))
 
@@ -413,7 +413,7 @@ def _check_disk_space() -> bool:
     try:
         home_free_mb = shutil.disk_usage(str(home_probe)).free // (1024 * 1024)
     except OSError as exc:
-        warn(tr('could not stat {home_probe} for free space ({exc}) — skipping', home_probe=home_probe, exc=exc))
+        info(tr('could not stat {home_probe} for free space ({exc}) — skipping', home_probe=home_probe, exc=exc))
         return True
     print(tr('  free on {home_probe}: {home_free_mb} MB', home_probe=home_probe, home_free_mb=home_free_mb))
 

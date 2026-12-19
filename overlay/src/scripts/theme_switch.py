@@ -2626,6 +2626,24 @@ def plasma_log(record: str = "") -> str:
         return ""
 
 
+def recent_plasma_log(hours: int = 24) -> str:
+    """Plasma events from the last ``hours`` hours for the diagnostics header."""
+    text = plasma_log()
+    if not text:
+        return ""
+    cutoff = _dt.datetime.now(_dt.timezone.utc) - _dt.timedelta(hours=hours)
+    recent = []
+    for line in text.splitlines():
+        try:
+            stamp = _dt.datetime.strptime(line[:20], "%Y-%m-%dT%H:%M:%SZ").replace(
+                tzinfo=_dt.timezone.utc)
+        except ValueError:
+            continue
+        if stamp >= cutoff:
+            recent.append(line)
+    return "\n".join(recent)
+
+
 def record_plasma_event(event: str, changes: int = 0) -> None:
     session = os.environ.get("XDG_SESSION_TYPE")
     if session not in ("wayland", "x11"):

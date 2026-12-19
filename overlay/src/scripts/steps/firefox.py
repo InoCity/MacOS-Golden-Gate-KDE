@@ -250,7 +250,12 @@ def discover_profiles() -> list[Path]:
 
 
 def _firefox_installed() -> bool:
-    """True when a Firefox build is installed (native, Flatpak or Snap)."""
+    """True when a Firefox build is installed (native, Flatpak or Snap).
+
+    Only install locations count. ``~/.var/app/org.mozilla.firefox`` is user
+    data that stays behind after removing the Flatpak, so it must not make
+    the step believe Firefox is installed.
+    """
     if any(shutil.which(name) for name in ("firefox", "firefox-esr", "firefox-bin")):
         return True
     candidates = (
@@ -258,12 +263,15 @@ def _firefox_installed() -> bool:
         Path("/usr/lib64/firefox/firefox"),
         Path("/usr/local/lib/firefox/firefox"),
         Path("/opt/firefox/firefox"),
+        Path("/snap/bin/firefox"),
         Path("/snap/firefox/current/usr/lib/firefox/firefox"),
+        Path("/var/lib/snapd/desktop/applications/firefox_firefox.desktop"),
         Path("/var/lib/flatpak/app/org.mozilla.firefox"),
         Path("/var/lib/flatpak/exports/bin/org.mozilla.firefox"),
+        Path("/var/lib/flatpak/exports/share/applications/org.mozilla.firefox.desktop"),
         HOME / ".local/share/flatpak/app/org.mozilla.firefox",
         HOME / ".local/share/flatpak/exports/bin/org.mozilla.firefox",
-        HOME / ".var/app/org.mozilla.firefox",
+        HOME / ".local/share/flatpak/exports/share/applications/org.mozilla.firefox.desktop",
     )
     return any(path.exists() for path in candidates)
 
@@ -642,7 +650,7 @@ def _configure_swipes(manifest, installed):
             eligible.remove(profile)
     if not eligible:
         _firefox_swipe.remove(manifest)
-        warn(tr("No native Firefox profile without a custom userChrome.js. Kept the CSS theme only."))
+        info(tr("No native Firefox profile without a custom userChrome.js. Kept the CSS theme only."))
         return
     if _firefox_swipe.install(manifest, _save_manifest):
         for profile in eligible:
@@ -658,7 +666,7 @@ def install() -> None:
             _firefox_swipe.remove(manifest)
             _save_manifest(manifest)
         if _firefox_installed():
-            warn(tr('Firefox theme skipped. Open Firefox to create a profile, then run the installer again.'))
+            info(tr('Firefox theme skipped. Open Firefox to create a profile, then run the installer again.'))
             info(tr('Firefox profiles modified: 0'))
         return
     installed = [profile for profile in profiles if _install_profile(profile, manifest)]
