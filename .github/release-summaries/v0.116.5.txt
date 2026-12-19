@@ -1,0 +1,1 @@
+Shows "Preparing…" instead of "Updating…" on the Software Update screen while the selected release is prepared, before the actual update runs.

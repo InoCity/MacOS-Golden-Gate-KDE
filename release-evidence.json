@@ -1,27 +1,19 @@
 {
-  "version": "0.116.4",
+  "version": "0.116.5",
   "gallery_commit": "df8ff9cae25fdc95ccd7b4e3912e16f5b8bd6d8c",
-  "scope": "Fork patch release: skip notices that need no action (Firefox profile, GTK appmenu module, Plymouth/GRUB auto-patch, health checks), show only the last 24h of Plasma events in diagnostics, prune unused prepared sources when the new Settings window starts, keep the wrapper test launcher in English with forwarded arguments, and update theme-switch tests to the fork behavior.",
+  "scope": "Fork patch release: show \"Preparing…\" instead of \"Updating…\" on the Software Update screen while the selected release is prepared, before the actual update runs.",
   "checks": [
     {
       "command": "Wrapper tests: python3 -m pytest tests -q -> 82 passed.",
       "result": "passed"
     },
     {
-      "command": "Staging (v0.116.3 cache + local overlay): test_firefox, test_preflight, test_plymouth_step and test_globalmenu_step -> 185 passed; test_theme_switch -> 122 passed with LC_ALL=C.",
-      "result": "passed"
-    },
-    {
-      "command": "Fresh prepared cache f5879231747a8c6f3e0e: VERSION 0.116.3 source, 63 overlay files matched byte-for-byte, defaults.json matched, a second --prepare reused the cache; test_firefox, test_preflight, test_plymouth_step, test_globalmenu_step, test_installer_progress and test_theme_switch -> 332 passed.",
-      "result": "passed"
-    },
-    {
-      "command": "prune_old_caches removed the old 455e42539c095f755a56 cache and the stale 12350f6380145d6edf1e and 16d031978bbcb9c2aa7f caches (no users, valid markers); py_compile and git diff --check ok.",
+      "command": "py_compile overlay/src/installer/wizard_window.py -> ok; no 'Updating…' remains in the overlay; the hero card title and the updates inline page label now use 'Preparing…' (pt_BR: 'Preparando…').",
       "result": "passed"
     }
   ],
   "captures": [],
-  "approval": "On 2026-12-19 the maintainer requested skip-when-not-applicable installer notices, automatic removal of old prepared-source caches after updates, a local system update to the latest changes, old cache cleanup, a plasmashell restart and the v0.116.4 release.",
-  "coverage_limits": "Automated and isolated checks only; no live Plasma desktop or VM install was run. The Settings window was not opened visually after the local update; the in-app updater path was not executed end to end. The combined cache run also reported one teardown ERROR from the suite's live-state guard detecting the real plasmashell writing ~/.config/plasmarc; the guard restored the file and the isolated test passes. The plasmashell user service was restarted and is active.",
-  "source_sha256": "7826fd9f53e473b91eb593e4d502042da50425752297d7ae7eb345e641ef320d"
+  "approval": "On 2026-12-19 the maintainer requested showing 'Preparing system' instead of 'Updating system' when the update button is clicked, because the update itself runs after that preparation step, and approved publishing v0.116.5.",
+  "coverage_limits": "Automated checks only; the Settings window was not opened visually to see the new text. The change is limited to two string literals; no runtime logic changed. The release_evidence gallery check still fails locally because the recorded gallery_commit belongs to the upstream repository, as in previous releases.",
+  "source_sha256": "783c4363f4a901b235aa44e9a414cacf6febccc8c672b7d63fd22d6c1561df54"
 }
