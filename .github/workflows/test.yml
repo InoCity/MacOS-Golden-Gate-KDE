@@ -34,9 +34,40 @@ jobs:
             !/src/screenshots/
             !/docs/evidence/
       - name: Install test dependencies
-        run: python3 -m pip install pytest
+        run: python3 -m pip install pytest pyyaml
       - name: Test wrapper behavior
         run: python3 -m pytest tests -q
+
+  overlay-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/src/screenshots/
+            !/docs/evidence/
+      - name: Install test dependencies
+        run: python3 -m pip install pytest
+      - name: Prepare the pinned edition
+        env:
+          MAC_TAHOE_NO_UPDATE_CHECK: 'true'
+        run: |
+          set -euo pipefail
+          ./installer --prepare > "$RUNNER_TEMP/prepared-source.log"
+          source_dir=$(tail -n 1 "$RUNNER_TEMP/prepared-source.log")
+          echo "source_dir=$source_dir" >> "$GITHUB_ENV"
+      - name: Test fork overlay behavior without KDE
+        # test_explicit_update_uses_highest_recommended_release expects a plain
+        # upstream checkout; the prepared fork cache delegates --update to the wrapper.
+        run: |
+          cd "$source_dir"
+          LC_ALL=C LANG=C python3 -m pytest -q -p no:cacheprovider \
+            tests/test_firefox.py tests/test_preflight.py \
+            tests/test_plymouth_step.py tests/test_globalmenu_step.py \
+            tests/test_release_update.py \
+            -k "not test_explicit_update_uses_highest_recommended_release"
 
   staged-icons:
     runs-on: ubuntu-latest

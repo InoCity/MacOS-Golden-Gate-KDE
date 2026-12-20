@@ -6,6 +6,32 @@
   A REWRITE BASED ON THIS IMPLEMENTATION STILL DRAWS ON GOLDEN GATE. CREDIT THE SOURCE.
 -->
 
+# v0.116.6
+
+- Restart the update notification watcher with the new launcher after a staged install.
+- Keep cache cleanup rules in one shared module for the wrapper and the overlay.
+- Translate the update release summary in the Software Update card (pt-BR, es, zh, de) for v0.116.4, v0.116.5 and v0.116.6.
+- Run the fork overlay and release-update tests in CI without KDE.
+- Point release evidence at the fork gallery commit so local verification passes.
+- Validate workflow YAML files in the wrapper tests.
+
+# v0.116.5
+
+- Show "Preparing…" instead of "Updating…" on the Software Update screen while the selected release is prepared, before the actual update runs.
+
+## v0.116.4
+
+- Show warnings only when they need action; move informational notes to the log.
+- Show Plasma events from the last 24 hours in the diagnostic text.
+- Remove old prepared source caches after an update.
+- Run the fork test launcher with the C locale and forward its arguments.
+- Add the fork theme-switch tests.
+
+## v0.116.3
+
+- Keep the "Show recent apps" Dock setting across updates.
+- Remove non-actionable installer warnings.
+
 # v0.100.1
 
 - Add Tahoe Terminal for Kitty with glass, Finder-style title glyphs and reversible installation, based on bytedump’s terminal profile.

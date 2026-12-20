@@ -23,6 +23,8 @@ import shutil
 import subprocess
 import sys
 import tarfile
+
+import cache_maintenance
 import tempfile
 import time
 import urllib.request
@@ -73,70 +75,15 @@ def apply_overlay(checkout: Path) -> None:
 
 
 def active_prepared(cache: Path) -> set[Path] | None:
-    """Older wrappers have no lease; their entry points still run in the source."""
-    active = set()
-    try:
-        processes = list(Path("/proc").iterdir())
-    except OSError:
-        return None  # Cannot establish whether legacy snapshots are in use.
-    for process in processes:
-        if not process.name.isdecimal():
-            continue
-        try:
-            relative = Path(os.readlink(process / "cwd")).relative_to(cache)
-        except (OSError, ValueError):
-            continue
-        if relative.parts:
-            active.add(cache / relative.parts[0])
-    return active
+    """Prepared snapshots that running processes still use; None if unknown."""
+    return cache_maintenance.active_caches(cache)
 
 
 def prune_prepared(cache: Path, current: Path) -> None:
-    """Retire only wrapper snapshots, after their replacement is ready.
-
-    A running entry point holds a shared lock on its ready marker. Never
-    unlink a locked snapshot: the wizard and its backend still import it.
-    """
-    obsolete = []
-    for previous in cache.iterdir():
-        if previous.is_symlink() or not previous.is_dir():
-            continue
-        # The caller owns .prepare.lock; no extraction can still be using
-        # these TemporaryDirectory names left behind by an interrupted run.
-        if re.fullmatch(r"\.prepare-[a-z0-9_]{8}", previous.name):
-            try:
-                shutil.rmtree(previous)
-            except OSError as exc:
-                print(f"Golden Gate: could not remove interrupted download {previous}: {exc}", file=sys.stderr)
-        elif previous != current and re.fullmatch(r"[0-9a-f]{20}", previous.name):
-            obsolete.append(previous)
-    active = active_prepared(cache) if obsolete else None
-    if active is None:
-        return
-    state = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
-    record = state / "mac-tahoe-liquid-kde/settings-source"
-    try:
-        installed_settings = Path(os.fsdecode(record.read_bytes().removesuffix(b"\n")))
-    except OSError:
-        installed_settings = None
-    for previous in obsolete:
-        if previous in active or previous == installed_settings:
-            continue
-        marker = previous / ".golden-gate-ready"
-        try:
-            fd = os.open(marker, os.O_RDONLY | os.O_NOFOLLOW)
-            with os.fdopen(fd) as lease:
-                if not re.fullmatch(r"(?:local-development|[0-9a-f]{40})\n", lease.read()):
-                    continue
-                try:
-                    fcntl.flock(lease, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                except BlockingIOError:
-                    continue
-                shutil.rmtree(previous)
-        except FileNotFoundError:
-            continue
-        except OSError as exc:
-            print(f"Golden Gate: could not remove old cache {previous}: {exc}", file=sys.stderr)
+    """Retire only wrapper snapshots, after their replacement is ready."""
+    cache_maintenance.prune_snapshots(
+        cache, current, active=active_prepared(cache), remove_interrupted=True,
+        report=lambda message: print(f"Golden Gate: {message}", file=sys.stderr))
 
 
 def lease_prepared(target: Path) -> int:
