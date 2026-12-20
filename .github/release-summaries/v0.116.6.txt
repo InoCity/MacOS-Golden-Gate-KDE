@@ -1,0 +1,1 @@
+Restarts the update watcher with the new launcher after an install, shares one cache cleanup module, runs the fork overlay tests in CI, and translates the recent update summaries.

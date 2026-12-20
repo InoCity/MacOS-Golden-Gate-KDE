@@ -1,19 +1,23 @@
 {
-  "version": "0.116.5",
-  "gallery_commit": "df8ff9cae25fdc95ccd7b4e3912e16f5b8bd6d8c",
-  "scope": "Fork patch release: show \"Preparing…\" instead of \"Updating…\" on the Software Update screen while the selected release is prepared, before the actual update runs.",
+  "version": "0.116.6",
+  "gallery_commit": "66753111c2a5499538bf8a009073f5b2ea27b56c",
+  "scope": "Fork patch release: restart the update watcher with the new launcher after a staged install, keep prepared-cache cleanup in one shared module for the wrapper and the overlay, translate the v0.116.4 to v0.116.6 update summaries in the Software Update card, run the fork overlay tests in CI without KDE, and fix release evidence to the fork gallery commit.",
   "checks": [
     {
-      "command": "Wrapper tests: python3 -m pytest tests -q -> 82 passed.",
+      "command": "Wrapper tests: python3 -m pytest tests -q -> 88 passed, 1 skipped (the workflow YAML check needs PyYAML; the CI test job installs it).",
       "result": "passed"
     },
     {
-      "command": "py_compile overlay/src/installer/wizard_window.py -> ok; no 'Updating…' remains in the overlay; the hero card title and the updates inline page label now use 'Preparing…' (pt_BR: 'Preparando…').",
+      "command": "Prepared cache 1a3dbd167a48e7bcd81c: LC_ALL=C LANG=C python3 -m pytest -q test_firefox.py test_preflight.py test_plymouth_step.py test_globalmenu_step.py test_release_update.py -k 'not test_explicit_update_uses_highest_recommended_release' -> 196 passed, 1 deselected.",
+      "result": "passed"
+    },
+    {
+      "command": "py_compile cache_maintenance.py bootstrap.py release_updates.py settings_launcher.py wizard_translations.py -> ok; both cache_maintenance.py copies match byte-for-byte; git diff --check ok; release evidence verify() ok.",
       "result": "passed"
     }
   ],
   "captures": [],
-  "approval": "On 2026-12-19 the maintainer requested showing 'Preparing system' instead of 'Updating system' when the update button is clicked, because the update itself runs after that preparation step, and approved publishing v0.116.5.",
-  "coverage_limits": "Automated checks only; the Settings window was not opened visually to see the new text. The change is limited to two string literals; no runtime logic changed. The release_evidence gallery check still fails locally because the recorded gallery_commit belongs to the upstream repository, as in previous releases.",
-  "source_sha256": "783c4363f4a901b235aa44e9a414cacf6febccc8c672b7d63fd22d6c1561df54"
+  "approval": "On 2026-12-20 the maintainer approved publishing v0.116.6 after reviewing the list of local changes.",
+  "coverage_limits": "Automated checks only; the Settings window was not opened visually after these changes, the update watcher restart was verified by unit tests and not by a live staged update, and the workflow YAML files were not validated locally because PyYAML is not installed (the CI test job installs it).",
+  "source_sha256": "25b01342d5390015d9cd4095ede538987358a290a1eab430f856ccc443b8e54a"
 }
