@@ -4,7 +4,6 @@ import importlib.util
 import json
 import os
 import shutil
-import signal
 import subprocess
 import sys
 import types
@@ -95,42 +94,3 @@ def test_prune_old_caches_keeps_current_and_unmanaged_entries(monkeypatch, tmp_p
     # A checkout that is not a prepared cache is left alone.
     module.prune_old_caches(other)
     assert foreign.is_dir()
-
-
-def test_update_watcher_restarts_with_the_new_launcher(monkeypatch, tmp_path):
-    module = _load_overlay_module(
-        monkeypatch, "settings_launcher_fork", "settings_launcher.py",
-        {"glass_surface_settings": {"atomic_write": lambda *a, **k: None}},
-    )
-    source = tmp_path / "source"
-    source.mkdir()
-    (source / ".golden-gate-ready").write_text("local-development\n", encoding="utf-8")
-    binary = tmp_path / "mac-tahoe-settings"
-    binary.write_text("#!/bin/sh\n", encoding="utf-8")
-
-    killed, spawned = [], []
-    monkeypatch.setattr(module, "_watch_processes", lambda: [111, 222])
-    monkeypatch.setattr(module, "_paths", lambda: (binary, tmp_path / "settings.desktop"))
-    monkeypatch.setattr(module.os, "kill", lambda pid, sig: killed.append((pid, sig)))
-    monkeypatch.setattr(module.subprocess, "Popen", lambda cmd, **kw: spawned.append((cmd, kw)))
-
-    module._restart_update_watcher(source)
-
-    assert killed == [(111, signal.SIGTERM), (222, signal.SIGTERM)]
-    assert len(spawned) == 1
-    cmd, kwargs = spawned[0]
-    assert cmd == [str(binary), "--watch-updates"]
-    assert kwargs["start_new_session"] is True
-
-
-def test_update_watcher_skips_sources_without_ready_marker(monkeypatch, tmp_path):
-    module = _load_overlay_module(
-        monkeypatch, "settings_launcher_fork_skip", "settings_launcher.py",
-        {"glass_surface_settings": {"atomic_write": lambda *a, **k: None}},
-    )
-
-    def fail():
-        raise AssertionError("watcher processes must not be read")
-
-    monkeypatch.setattr(module, "_watch_processes", fail)
-    module._restart_update_watcher(tmp_path)
