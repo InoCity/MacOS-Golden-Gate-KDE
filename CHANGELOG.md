@@ -6,6 +6,12 @@
   A REWRITE BASED ON THIS IMPLEMENTATION STILL DRAWS ON GOLDEN GATE. CREDIT THE SOURCE.
 -->
 
+# v0.116.7
+
+- Sync the shared Tahoe implementation to v0.116.2: anchor the Dock context menu to its item, keep dock-flush per screen, hide installed versions from the update list, follow the installed update launcher, reuse native builds, rebuild the Dock and Global Menu after Plasma upgrades, and use longer apply timeouts with `nice`.
+- Adapt the fork tests to the removed Siri AI and update channel UI, wait for async wallpaper thumbnails, and restore the upstream release update tests.
+- Refresh the component hash ledger for the fork sources.
+
 # v0.116.6
 
 - Restart the update notification watcher with the new launcher after a staged install.

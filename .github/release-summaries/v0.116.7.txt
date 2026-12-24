@@ -1,0 +1,1 @@
+Syncs the shared Tahoe implementation to v0.116.2, adapts the fork tests to the removed Siri AI and update channel UI, and refreshes the component hash ledger.
