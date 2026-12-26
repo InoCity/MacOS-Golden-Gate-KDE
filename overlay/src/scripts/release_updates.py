@@ -54,13 +54,33 @@ def auto_updates_enabled():
     return value not in {"off", "disabled", "false", "0", "no"}
 
 
+def _launch_update_watcher():
+    from settings_launcher import _paths
+    binary, _ = _paths()
+    if binary.is_file() and not binary.is_symlink():
+        command = [str(binary), "--watch-updates"]
+    else:
+        command = [sys.executable, str(Path(__file__).resolve()), "--watch"]
+    try:
+        subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True)
+    except OSError:
+        pass
+
+
 def set_auto_updates(enabled):
     atomic_write(auto_updates_file(), ("on\n" if enabled else "off\n").encode())
+    from settings_launcher import _installed_source_record, update_notifications_autostart
+    record = _installed_source_record()
     if not enabled:
-        from settings_launcher import _installed_source_record
-        record = _installed_source_record()
         for name in ("menu-update-recommended", "menu-update-experimental"):
             record.with_name(name).unlink(missing_ok=True)
+    try:
+        update_notifications_autostart(enabled)
+    except (OSError, ValueError):
+        pass
+    if enabled:
+        _launch_update_watcher()
 
 
 def update_launcher():
@@ -225,6 +245,8 @@ if __name__ == "__main__":
     from settings_launcher import BINARY_MARKER, _paths
     binary, _ = _paths()
     if sys.argv[1:] == ["--watch"]:
+        if not auto_updates_enabled():
+            sys.exit(0)
         import shlex
         from PyQt6.QtCore import QCoreApplication, QFileSystemWatcher, QProcess, QTimer
         app = QCoreApplication([])
@@ -249,6 +271,7 @@ if __name__ == "__main__":
 
         def check():
             if not auto_updates_enabled():
+                app.quit()
                 return
             if follow_launcher() and worker.state() == QProcess.ProcessState.NotRunning:
                 worker.start(str(binary), ["--notify-updates"])
@@ -257,14 +280,22 @@ if __name__ == "__main__":
         watcher.directoryChanged.connect(follow_launcher)
         # Catch a replacement between invoking this script and arming the watch.
         QTimer.singleShot(0, follow_launcher)
+        preference = auto_updates_file()
+        try:
+            preference.parent.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            pass
+        preferences = QFileSystemWatcher([str(preference.parent)])
+
+        def preference_changed():
+            if not auto_updates_enabled():
+                app.quit()
+
+        preferences.directoryChanged.connect(preference_changed)
         timer = QTimer()
         timer.timeout.connect(check)
         timer.start(12 * 60 * 60 * 1000)
         QTimer.singleShot(15000, check)
-        # A KWin upgrade takes effect at login, when it rejects older effect builds.
-        compat = QProcess()
-        QTimer.singleShot(15000, lambda: compat.start(
-            sys.executable, [str(Path(__file__).with_name("kwin_plugin_compat.py")), "--notify"]))
         sys.exit(app.exec())
     elif sys.argv[1:] == ["--notify"]:
         notify_updates()

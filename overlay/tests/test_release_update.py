@@ -305,6 +305,69 @@ def test_update_watcher_follows_installed_launcher(sandbox, repo, tmp_path, chan
         watcher.wait()
 
 
+def test_auto_update_switch_controls_watcher_autostart(sandbox, tmp_path, monkeypatch):
+    import release_updates
+    import settings_launcher
+
+    launches = []
+    monkeypatch.setattr(release_updates, "_launch_update_watcher", lambda: launches.append(True))
+    source = tmp_path / "edition"
+    source.mkdir()
+    (source / "installer").touch()
+    settings_launcher.install(source)
+    binary, _ = settings_launcher._paths()
+    assert settings_launcher._autostart().exists()
+    assert settings_launcher._compat_autostart().exists()
+    assert "--kwin-compat)" in binary.read_text(encoding="utf-8")
+
+    release_updates.set_auto_updates(False)
+    assert not settings_launcher._autostart().exists()
+    assert settings_launcher._compat_autostart().exists()
+    assert launches == []
+
+    release_updates.set_auto_updates(True)
+    assert settings_launcher._autostart().exists()
+    assert launches == [True]
+
+    settings_launcher.uninstall()
+    assert not settings_launcher._compat_autostart().exists()
+
+
+def test_update_watcher_stops_when_auto_updates_turn_off(sandbox, repo, tmp_path, monkeypatch):
+    import time
+    from pathlib import Path
+    import release_updates
+    import settings_launcher
+
+    original = tmp_path / "edition"
+    original.mkdir()
+    (original / "installer").touch()
+    (original / "src").symlink_to(repo / "src", target_is_directory=True)
+    monkeypatch.setattr(release_updates, "_launch_update_watcher", lambda: None)
+    settings_launcher.install(original)
+    binary, _ = settings_launcher._paths()
+    watcher = subprocess.Popen([binary, "--watch-updates"], stdout=subprocess.PIPE, text=True)
+    fds = Path(f"/proc/{watcher.pid}/fdinfo")
+
+    def armed():
+        try:
+            return any("inotify wd:" in fd.read_text() for fd in fds.iterdir())
+        except OSError:
+            return False
+
+    try:
+        deadline = time.monotonic() + 10
+        while not armed() and watcher.poll() is None and time.monotonic() < deadline:
+            time.sleep(0.05)
+        assert armed() and watcher.poll() is None
+        release_updates.set_auto_updates(False)
+        watcher.communicate(timeout=10)
+        assert watcher.returncode == 0
+    finally:
+        watcher.kill()
+        watcher.wait()
+
+
 def test_installed_status_accepts_fork_head_updates(sandbox, monkeypatch):
     import json
     import release_updates
