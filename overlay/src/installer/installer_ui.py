@@ -1078,8 +1078,15 @@ def _launch_preview_pyqt(uninstall=False, *, mode="install", section=None, widge
 
     if result == 0 and window.reopen_settings_section is not None:
         reopen_root = Path(window.reopen_source) if window.reopen_source else REPO_ROOT
-        os.execv(sys.executable, [sys.executable, str(reopen_root / "installer"),
-                                  "--mode=settings", "--section", window.reopen_settings_section])
+        command = [sys.executable, str(reopen_root / "installer"),
+                   "--mode=settings", "--section", window.reopen_settings_section]
+        try:
+            os.execv(command[0], command)
+        except OSError as exc:
+            from PyQt6.QtCore import QProcess
+            if not QProcess.startDetached(command[0], command[1:]):
+                print(f"Could not reopen Settings: {exc}", file=sys.stderr)
+                return 1
     return result
 
 
