@@ -6864,7 +6864,7 @@ class InstallerWindow(OpaqueSurface):
             self.close_after_personalization = True
             self.apply_personalization()
             event.ignore()
-        elif self.appearance_process is not None or (self.inline_review and self.updating):
+        elif self.appearance_process is not None or (self.inline_review and (self.updating or self.page == "progress")):
             event.ignore()
         elif self.bridge.running and self.bridge.summary.application_started:
             event.ignore()
