@@ -88,7 +88,7 @@ Pressione **Alt+Espaço** para abrir o Spotlight ou use Spotlight e Search or As
 
 ### Atualizar o tema
 
-No menu Apple, abra **Configurações do sistema…** → **Geral** → **Atualização de software**. Clique em **Verificar atualizações** e, se houver uma atualização, em **Atualizar agora**.
+No menu Apple, abra **Configurações do sistema…** → **Geral** → **Atualização de software**. Clique em **Verificar atualizações** e, se houver uma atualização, em **Atualizar agora**. Na página Atualização de software, abra **Avançados** para ativar ou desativar as **Atualizações automáticas** ou para reinstalar ou desinstalar o tema.
 
 ![Atualização de software](src/screenshots/previews/software-update-1b8584e1bfbd.png)
 
@@ -197,7 +197,7 @@ Colaboradores de código e pessoas que relatam problemas no Tahoe e Golden Gate:
 - **Histórico da área de transferência:** Encontre e reutilize textos e imagens copiados e fixe os itens que deseja guardar.
 - **Integração de aplicativos:** Navegação ao estilo Finder no Nautilus, integração de menus GTK e tema do Firefox com backup de perfis. No Nautilus e nos Ajustes, a barra lateral plana vai até a borda da janela.
 - **Informações do sistema e inicialização:** Janela de informações do sistema e tela de inicialização opcional que combina com o tema.
-- **Instalação e recuperação:** Instalador gráfico com recursos do tema incluídos, atualizações e backups das configurações que podem ser restaurados durante a desinstalação.
+- **Instalação e recuperação:** Instalador gráfico com recursos do tema incluídos, atualizações e backups das configurações que podem ser restaurados durante a desinstalação. Em **Avançados**, na página de atualização, você desliga as **Atualizações automáticas** e reinstala ou desinstala o tema.
 - **Idiomas:** Escolha o idioma do instalador nos ajustes. Os widgets do Plasma usam o idioma da área de trabalho.
 - **Compatibilidade:** Plasma 6.6–6.8 em sistemas baseados em Arch ou Fedora, openSUSE, Debian e KDE neon.
 - **Recursos opcionais:** Proteção para telas OLED e suporte experimental ao NixOS e ao Home Manager.
