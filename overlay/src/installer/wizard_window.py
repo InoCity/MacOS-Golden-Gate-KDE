@@ -6745,12 +6745,13 @@ class InstallerWindow(OpaqueSurface):
         if self.inline_review:
             if self.page == "progress" or self.updating:
                 return
-            refresh_update = bool(self.review_version)
             if self.page == "done":
-                self.load_settings_choices()
-                for panel, _, _ in self.immediate_forms.values():
-                    panel.deleteLater()
-                self.immediate_forms.clear()
+                # Restart Settings after an inline install so the new release
+                # and installed components load, then show Software Update.
+                self.reopen_settings_section = "updates"
+                self.close()
+                return
+            refresh_update = bool(self.review_version)
             self.set_inline_review(False)
             self.reconfiguring = self.reinstall_requested = False
             self.refresh_material_choice()
