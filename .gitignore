@@ -9,3 +9,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .source/
+
+# Personal files: keep local, never push
+brainstorming.md
+rules.md
