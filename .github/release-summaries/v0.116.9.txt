@@ -1,0 +1,1 @@
+Adds the Settings restart after an inline install, a working automatic-update switch, diagnostics, Flatpak theming, a Spotlight cache, a clipboard cap, widget performance fixes, a weekly upstream check and CI coverage.

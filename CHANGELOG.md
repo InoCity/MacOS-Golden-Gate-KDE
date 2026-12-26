@@ -6,6 +6,16 @@
   A REWRITE BASED ON THIS IMPLEMENTATION STILL DRAWS ON GOLDEN GATE. CREDIT THE SOURCE.
 -->
 
+# v0.116.9
+
+- Restart Settings after an inline install and return to the Updates page; a failed launch falls back to `QProcess.startDetached`.
+- Run the background update watcher only while Automatic updates is on; KWin compatibility gets its own autostart entry.
+- Ignore window close during the inline install progress; Cancel stays on the button.
+- Add an Advanced diagnostics report with edition, auto-update state and upstream pin.
+- Give Flatpak apps the host GTK theme and light/dark preference when Flatpak is installed.
+- Cache the Spotlight application index, run command searches without `shell=True`, simplify Task Manager window cycling, bound the PulseAudio pid cache, stop foreground recoloring for hidden widgets and cap the clipboard history at 64 MB.
+- Run overlay tests in CI and check the upstream pin weekly with a GitHub issue.
+
 # v0.116.8
 
 - Replace the updater's Golden Gate logo with the Apple "27" icon, without the background disc and with larger digits.

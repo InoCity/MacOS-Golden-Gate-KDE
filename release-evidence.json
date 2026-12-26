@@ -1,27 +1,27 @@
 {
-  "version": "0.116.8",
+  "version": "0.116.9",
   "gallery_commit": "66753111c2a5499538bf8a009073f5b2ea27b56c",
-  "scope": "Fork feature release: replace the updater logo with the Apple 27 icon without the background disc, move Restoration into an expandable Advanced section in Software Update with Reinstall/Uninstall actions, and add an Automatic updates switch honored by the wrapper and update watcher.",
+  "scope": "Fork maintenance release: restart Settings after an inline install, automatic-update switch honored by the watcher, diagnostics, Flatpak theme overrides, Spotlight cache, clipboard cap, widget performance fixes, weekly upstream check and CI coverage.",
   "checks": [
     {
-      "command": "Wrapper tests: python3 -m pytest tests -q -> 86 passed, 1 skipped (the workflow YAML check needs PyYAML; the CI test job installs it).",
+      "command": "Overlay test module selection on prepared cache c0b81df15595c5bdb07f: QT_QPA_PLATFORM=offscreen LC_ALL=C LANG=C python3 -m pytest -q -p no:cacheprovider (base tests plus inline restart, KWin compat, diagnostics, spotlight, release update; test_theme_switch skipped locally without kwriteconfig6) -> 301 passed, 1 deselected.",
       "result": "passed"
     },
     {
-      "command": "Prepared cache c0b81df15595c5bdb07f (pinned Tahoe v0.116.2): LC_ALL=C LANG=C python3 -m pytest -q -p no:cacheprovider tests/test_firefox.py tests/test_preflight.py tests/test_plymouth_step.py tests/test_globalmenu_step.py tests/test_release_update.py -k 'not test_explicit_update_uses_highest_recommended_release' -> 217 passed, 1 deselected.",
+      "command": "Focused tests: test_release_update.py 24 passed, test_desktop_diagnostics.py 4 passed, test_inline_install_restart.py 1 passed, test_kwin_plugin_compat.py 15 passed, test_spotlight.py -k \"app_index or command_search or ukrainian_app_names\" 4 passed, test_theme_switch.py -k \"flatpak or local_extras\" 5 passed, wrapper test_publish_pair.py + test_upstream_check.py 6 passed.",
       "result": "passed"
     },
     {
-      "command": "Offscreen PyQt6 flow on prepared cache c0b81df15595c5bdb07f: expand/collapse Advanced, Reinstall/Uninstall actions, Restoration deep link, Automatic updates switch on/off -> advanced flow passed.",
+      "command": "Native clipboard: cmake build of clipd and dbus-run-session tests/native/clipboard_store.py -> NATIVE_STORE_OK.",
       "result": "passed"
     },
     {
-      "command": "git diff --check ok; release evidence verify() ok.",
+      "command": "git diff --check ok; py_compile of changed Python files ok; release evidence source fingerprint matches.",
       "result": "passed"
     }
   ],
   "captures": [],
-  "approval": "On 2026-12-26 the maintainer reviewed the candidate Software Update window and requested pushing and publishing this release.",
-  "coverage_limits": "Automated checks and an offscreen PyQt6 flow only; the candidate window was opened on the desktop for the maintainer's visual review, and no VM or installed-desktop capture was taken for this release.",
-  "source_sha256": "c8841641fbe3c4fe0b73911bcf3067508bbd5a27f858ddbe874933992812423e"
+  "approval": "On 2026-12-26 the maintainer requested publishing this release (v0.116.9) from the pushed main branch.",
+  "coverage_limits": "Automated checks only plus a Node mock for TaskTools and a native clipboard build; no KDE/Plasma desktop was available, so QML changes (colorizer, TaskManager, PulseAudio) and Flatpak overrides were not exercised visually. test_plasmoid_settings has one pre-existing fork schema failure and test_theme_switch has a local KDE state leak guard; neither is caused by this release. One unrelated test-installer timing failure passed on rerun.",
+  "source_sha256": "fc45349ef45b7bf1edc7decfe123487e387d19ab1d3edcc2744e7f5bbaa82a22"
 }
