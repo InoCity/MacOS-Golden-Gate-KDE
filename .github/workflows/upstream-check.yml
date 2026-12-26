@@ -1,0 +1,41 @@
+name: Upstream check
+on:
+  schedule:
+    - cron: '17 9 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Compare the pin with Tahoe releases
+        id: check
+        run: |
+          python3 tools/check_upstream.py --json > upstream-check.json
+          python3 - <<'PY'
+          import json, os
+          result = json.load(open("upstream-check.json", encoding="utf-8"))
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"status={result['status']}\n")
+              output.write(f"latest={result.get('latest') or ''}\n")
+          PY
+      - name: Open or update the upstream sync issue
+        if: steps.check.outputs.status == 'outdated'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${{ steps.check.outputs.latest }}"
+          title="Sync Tahoe upstream v$version"
+          existing=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
+          python3 - <<'PY' > issue-body.md
+          import json
+          print(json.load(open("upstream-check.json", encoding="utf-8"))["body"])
+          PY
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body-file issue-body.md
+          else
+            gh issue create --title "$title" --body-file issue-body.md
+          fi
