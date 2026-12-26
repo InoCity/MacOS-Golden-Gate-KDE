@@ -2706,6 +2706,8 @@ class InstallerWindow(OpaqueSurface):
             "acrylic_glass", "weather_panel", "desktop_widget", "volume", "microphone", "restoration"))
         if same_page and not reveal:
             self.filter_settings()
+            if page == "updates":
+                self.sync_auto_updates()
             return
         if not self.leave_material_editor():
             return
@@ -5081,6 +5083,15 @@ class InstallerWindow(OpaqueSurface):
         self.auto_updates_toggle = switch
         refresh_arrow()
         self.body.addWidget(advanced)
+
+    def sync_auto_updates(self):
+        """Re-read the preference when Settings is already on the Updates page."""
+        from release_updates import auto_updates_enabled
+        switch = getattr(self, "auto_updates_toggle", None)
+        if switch is None:
+            return
+        switch.setChecked(auto_updates_enabled())
+        self.refresh_update_controls()
 
     def refresh_update_controls(self):
         # Update the existing controls without rebuilding its page.
