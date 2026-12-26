@@ -35,10 +35,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/lestercorderomurillo/macos-golden-gate-liquid-kde/releases"><img src="https://img.shields.io/github/v/release/lestercorderomurillo/macos-golden-gate-liquid-kde?label=release&amp;color=blue" alt="Sürüm"></a>
+  <a href="https://github.com/InoCity/MacOS-Golden-Gate-KDE/releases"><img src="https://img.shields.io/github/v/release/InoCity/MacOS-Golden-Gate-KDE?label=release&amp;color=blue" alt="Sürüm"></a>
   <a href="https://kde.org/plasma-desktop/"><img src="https://img.shields.io/badge/Plasma-6.6%2B-1d99f3?logo=kde" alt="plazma"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="lisans"></a>
-  <a href="https://github.com/lestercorderomurillo/macos-golden-gate-liquid-kde/issues/new"><img src="https://img.shields.io/badge/report-a%20bug-red?logo=github" alt="Hata bildir"></a>
+  <a href="https://github.com/InoCity/MacOS-Golden-Gate-KDE/issues/new"><img src="https://img.shields.io/badge/report-a%20bug-red?logo=github" alt="Hata bildir"></a>
 </p>
 
 
