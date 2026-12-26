@@ -29,7 +29,7 @@ GOLDEN = Path(__file__).resolve().parents[1]
 TAHOE = GOLDEN.with_name('macos-tahoe-liquid-kde')
 GATE = runpy.run_path(str(GOLDEN / '.github/scripts/verify_upstream_release.py'))
 TAHOE_REPOSITORY = GATE['TAHOE_REPOSITORY']
-GOLDEN_REPOSITORY = 'lestercorderomurillo/macos-golden-gate-liquid-kde'
+GOLDEN_REPOSITORY = 'InoCity/MacOS-Golden-Gate-KDE'
 WORKFLOW = 'release.yml'
 
 
