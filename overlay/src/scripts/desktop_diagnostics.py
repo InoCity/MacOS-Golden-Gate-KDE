@@ -76,8 +76,42 @@ def kwin_effect_report(config_home=None, runner=subprocess.run):
             "stale": sorted(key for key in enabled if key not in supported)}
 
 
+def auto_updates_state():
+    try:
+        from release_updates import auto_updates_enabled
+        return {"enabled": auto_updates_enabled()}
+    except Exception as exc:
+        return {"error": type(exc).__name__}
+
+
+def edition_state():
+    try:
+        from launcher_defaults import edition_name
+        return edition_name()
+    except Exception as exc:
+        return {"error": type(exc).__name__}
+
+
+def upstream_pin(root=None):
+    root = Path(root) if root is not None else Path(__file__).resolve().parents[2]
+    candidates = [root / "upstream.json"]
+    if (root / ".golden-gate-ready").is_file():
+        candidates.append(root.parent.parent / "upstream.json")
+    for path in candidates:
+        try:
+            data = json.loads(path.read_text())
+        except (OSError, ValueError):
+            continue
+        if isinstance(data, dict) and data.get("version"):
+            return {key: data.get(key) for key in ("repository", "version", "commit")}
+    return {"error": "upstream.json not found"}
+
+
 def report(minutes):
     result = {"session": os.getenv("XDG_SESSION_TYPE"), "virtualization": probe(["systemd-detect-virt"])}
+    result["edition"] = edition_state()
+    result["auto_updates"] = auto_updates_state()
+    result["upstream_pin"] = upstream_pin()
     qdbus = next((name for name in ("qdbus6", "qdbus-qt6", "qdbus") if shutil.which(name)), None)
     result["kwin_effects"] = kwin_effect_report()
     if qdbus:
