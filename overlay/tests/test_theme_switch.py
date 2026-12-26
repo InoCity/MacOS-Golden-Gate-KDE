@@ -443,6 +443,28 @@ def test_local_extras_switches_libadwaita_gtk4_override(monkeypatch, tmp_path, a
         assert (dest_root / "gtk-AdaptiveLegacy.css").read_text() == theme_switch.gtk4_legacy_adaptive_css("/* light */")
 
 
+def test_flatpak_overrides_follow_theme_and_mode(tmp_path, monkeypatch):
+    import theme_switch
+    home = tmp_path / "home"
+    for variant in ("Dark", "Light"):
+        (home / f".themes/MacTahoeLiquidKde-{variant}").mkdir(parents=True)
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(home / ".config"))
+    calls = []
+    monkeypatch.setattr(theme_switch, "_have", lambda cmd: cmd in ("flatpak", "gsettings"))
+    monkeypatch.setattr(theme_switch, "_qdbus", lambda *args: True)
+    monkeypatch.setattr(theme_switch, "flush_icon_caches", lambda: None)
+    monkeypatch.setattr(theme_switch, "_run_user", lambda args, **kw: calls.append(args))
+    theme_switch._apply_local_extras("dark")
+    overrides = [call for call in calls if call and call[0] == "flatpak"]
+    assert overrides and "--env=GTK_THEME=MacTahoeLiquidKde-Dark" in overrides[-1]
+    assert "--env=GTK_APPLICATION_PREFER_DARK_THEME=1" in overrides[-1]
+    theme_switch._apply_local_extras("light")
+    overrides = [call for call in calls if call and call[0] == "flatpak"]
+    assert "--env=GTK_THEME=MacTahoeLiquidKde-Light" in overrides[-1]
+    assert "--env=GTK_APPLICATION_PREFER_DARK_THEME=0" in overrides[-1]
+
+
 def test_legacy_gtk4_palette_does_not_freeze_libadwaita_colors(tmp_path):
     import theme_switch
     source = (Path(__file__).parents[1] / "src/offline/gtk/MacTahoeLiquidKde-Light/gtk-4.0/gtk-Light.css").read_text()

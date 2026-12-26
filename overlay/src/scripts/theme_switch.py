@@ -1558,6 +1558,24 @@ def _gtk4_css_is_replaceable_uncached(path: Path, themes_root: Path) -> bool:
     return False
 
 
+def _apply_flatpak_theme(gtk_theme: str, mode: str) -> None:
+    """Expose the host GTK theme and light/dark preference to Flatpak apps."""
+    if not _have("flatpak"):
+        return
+    args = [
+        "flatpak", "override", "--user",
+        f"--env=GTK_THEME={gtk_theme}",
+        f"--env=GTK_APPLICATION_PREFER_DARK_THEME={'1' if mode == 'dark' else '0'}",
+        "--filesystem=~/.themes:ro",
+        "--filesystem=~/.config/gtk-3.0:ro",
+        "--filesystem=~/.config/gtk-4.0:ro",
+    ]
+    try:
+        _run_user(args, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
 def _apply_local_extras(mode: str, *, accent_assets: tuple[Path, ...] | None = None) -> None:
     home = Path.home()
     gtk_dest = home / ".themes"
@@ -1584,6 +1602,8 @@ def _apply_local_extras(mode: str, *, accent_assets: tuple[Path, ...] | None = N
                     _run_user(["gsettings", *args], timeout=5)
                 except subprocess.TimeoutExpired:
                     pass
+
+        _apply_flatpak_theme(gtk_theme, mode)
 
         # Nautilus is a libadwaita application. It follows the system
         # light/dark preference, but it does not consume a third-party GTK
