@@ -6,6 +6,12 @@
   A REWRITE BASED ON THIS IMPLEMENTATION STILL DRAWS ON GOLDEN GATE. CREDIT THE SOURCE.
 -->
 
+# v0.116.8
+
+- Replace the updater's Golden Gate logo with the Apple "27" icon, without the background disc and with larger digits.
+- Move Restoration under an expandable "Advanced" section in Software Update and keep the Reinstall and Uninstall actions there.
+- Add an "Automatic updates" switch that stops background update checks and notifications; manual checks still work.
+
 # v0.116.7
 
 - Sync the shared Tahoe implementation to v0.116.2: anchor the Dock context menu to its item, keep dock-flush per screen, hide installed versions from the update list, follow the installed update launcher, reuse native builds, rebuild the Dock and Global Menu after Plasma upgrades, and use longer apply timeouts with `nice`.

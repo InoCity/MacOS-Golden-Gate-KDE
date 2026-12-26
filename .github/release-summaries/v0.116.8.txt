@@ -1,0 +1,1 @@
+Generator replaces the updater logo with the Apple 27 icon, moves Restoration into an expandable Advanced section, and adds a switch to turn off automatic updates.

@@ -1,14 +1,18 @@
 {
-  "version": "0.116.7",
+  "version": "0.116.8",
   "gallery_commit": "66753111c2a5499538bf8a009073f5b2ea27b56c",
-  "scope": "Fork patch release: sync the shared Tahoe implementation to v0.116.2 (anchored Dock context menu, per-screen dock-flush, installed version refresh, upstream update-watcher handoff, native build reuse and post-Plasma-upgrade rebuilds), adapt the fork installer and release-update tests, restore the upstream release tests, and refresh the component hash ledger.",
+  "scope": "Fork feature release: replace the updater logo with the Apple 27 icon without the background disc, move Restoration into an expandable Advanced section in Software Update with Reinstall/Uninstall actions, and add an Automatic updates switch honored by the wrapper and update watcher.",
   "checks": [
     {
       "command": "Wrapper tests: python3 -m pytest tests -q -> 86 passed, 1 skipped (the workflow YAML check needs PyYAML; the CI test job installs it).",
       "result": "passed"
     },
     {
-      "command": "Prepared cache 1f129d599ebd0335bb06: LC_ALL=C LANG=C python3 -m pytest -q -p no:cacheprovider test_installer_wizard.py test_release_update.py test_component_cache.py::test_committed_component_hashes_match_sources test_firefox.py test_preflight.py test_plymouth_step.py test_globalmenu_step.py -k 'not test_explicit_update_uses_highest_recommended_release' -> 293 passed, 1 deselected.",
+      "command": "Prepared cache c0b81df15595c5bdb07f (pinned Tahoe v0.116.2): LC_ALL=C LANG=C python3 -m pytest -q -p no:cacheprovider tests/test_firefox.py tests/test_preflight.py tests/test_plymouth_step.py tests/test_globalmenu_step.py tests/test_release_update.py -k 'not test_explicit_update_uses_highest_recommended_release' -> 217 passed, 1 deselected.",
+      "result": "passed"
+    },
+    {
+      "command": "Offscreen PyQt6 flow on prepared cache c0b81df15595c5bdb07f: expand/collapse Advanced, Reinstall/Uninstall actions, Restoration deep link, Automatic updates switch on/off -> advanced flow passed.",
       "result": "passed"
     },
     {
@@ -17,7 +21,7 @@
     }
   ],
   "captures": [],
-  "approval": "On 2026-12-24 the maintainer requested publishing v0.116.7 after the sync with Tahoe v0.116.2 and the test fixes.",
-  "coverage_limits": "Automated checks only; visual changes inherited from upstream Tahoe v0.116.2 were not re-captured or viewed in this fork, and the explicit update test is excluded in the prepared fork cache because --update is delegated to the wrapper.",
-  "source_sha256": "29352aab4c34f6575ce8778b27d8d78b61736992a56f763a0c527c369633b5a2"
+  "approval": "On 2026-12-26 the maintainer reviewed the candidate Software Update window and requested pushing and publishing this release.",
+  "coverage_limits": "Automated checks and an offscreen PyQt6 flow only; the candidate window was opened on the desktop for the maintainer's visual review, and no VM or installed-desktop capture was taken for this release.",
+  "source_sha256": "c8841641fbe3c4fe0b73911bcf3067508bbd5a27f858ddbe874933992812423e"
 }
