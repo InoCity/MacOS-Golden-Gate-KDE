@@ -41,6 +41,28 @@ def set_channel(value):
     atomic_write(channel_file(), (value + "\n").encode())
 
 
+def auto_updates_file():
+    config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+    return config / "mac-tahoe-liquid-kde/auto-update"
+
+
+def auto_updates_enabled():
+    try:
+        value = auto_updates_file().read_text().strip().lower()
+    except OSError:
+        return True
+    return value not in {"off", "disabled", "false", "0", "no"}
+
+
+def set_auto_updates(enabled):
+    atomic_write(auto_updates_file(), ("on\n" if enabled else "off\n").encode())
+    if not enabled:
+        from settings_launcher import _installed_source_record
+        record = _installed_source_record()
+        for name in ("menu-update-recommended", "menu-update-experimental"):
+            record.with_name(name).unlink(missing_ok=True)
+
+
 def update_launcher():
     if (REPO_ROOT / ".golden-gate-ready").is_file():
         return REPO_ROOT.parent.parent / "installer"
@@ -177,6 +199,8 @@ def installed_status():
 
 
 def notify_updates():
+    if not auto_updates_enabled():
+        return
     from settings_launcher import _installed_source_record
     from launcher_defaults import edition_name
     from localization import tr
@@ -224,6 +248,8 @@ if __name__ == "__main__":
             return False
 
         def check():
+            if not auto_updates_enabled():
+                return
             if follow_launcher() and worker.state() == QProcess.ProcessState.NotRunning:
                 worker.start(str(binary), ["--notify-updates"])
 

@@ -640,9 +640,19 @@ def _updates_enabled(entry: str, args: list[str]) -> bool:
             and os.environ.get("MAC_TAHOE_NO_UPDATE_CHECK", "").lower() != "true")
 
 
+def automatic_updates_enabled() -> bool:
+    config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+    try:
+        value = (config / "mac-tahoe-liquid-kde/auto-update").read_text().strip().lower()
+    except OSError:
+        return True
+    return value not in {"off", "disabled", "false", "0", "no"}
+
+
 def update_wrapper(entry: str, args: list[str]) -> None:
     """Update the wrapper independently of an automatically discovered sibling."""
-    if not _updates_enabled(entry, args) or os.environ.get("GOLDEN_GATE_UPDATED") == "1":
+    if (not _updates_enabled(entry, args) or not automatic_updates_enabled()
+            or os.environ.get("GOLDEN_GATE_UPDATED") == "1"):
         return
     updated = _update_checkout(ROOT, GOLDEN_GATE_REPOSITORY, "Golden Gate")
     if not updated:
@@ -657,7 +667,8 @@ def update_wrapper(entry: str, args: list[str]) -> None:
 
 def update_local_source(entry: str, args: list[str]) -> bool:
     """Update the implicit sibling even if a local edit removed a required file."""
-    if not _updates_enabled(entry, args) or not _official_checkout(ROOT, GOLDEN_GATE_REPOSITORY):
+    if (not _updates_enabled(entry, args) or not automatic_updates_enabled()
+            or not _official_checkout(ROOT, GOLDEN_GATE_REPOSITORY)):
         return False
     source = implicit_sibling()
     if (source / ".git").exists():

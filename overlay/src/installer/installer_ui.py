@@ -1039,7 +1039,9 @@ def _launch_preview_pyqt(uninstall=False, *, mode="install", section=None, widge
     if mode == "install":
         bridge.checkForUpdates()
     elif mode == "settings" and section == "updates" and not review_version:
-        window.check_settings_updates()
+        from release_updates import auto_updates_enabled
+        if auto_updates_enabled():
+            window.check_settings_updates()
     if mode == "settings" and review_version:
         if read_version() == review_version:
             window.open_settings_operation("summary", reinstall=True, update_version=review_version)
@@ -1225,9 +1227,11 @@ def main(argv: list[str]) -> int:
         return launch_preview(mode=args.mode, section=args.section, widget=args.widget)
 
     if not args.uninstall:
-        from cli import auto_update_and_reexec
+        from release_updates import auto_updates_enabled
         options = {key: getattr(args, key) for key in ("terminal", "firefox_swipe") if getattr(args, key) is not None}
-        auto_update_and_reexec(argv if options else [], prog="installer")
+        if auto_updates_enabled():
+            from cli import auto_update_and_reexec
+            auto_update_and_reexec(argv if options else [], prog="installer")
         return launch_preview(**options)
 
     return launch_preview(True)

@@ -145,7 +145,6 @@ SETTINGS_PAGES = {
     "general": ("General", "settings", ()),
     "language": ("Language", "language", ()),
     "updates": ("Software Update", "settings", ()),
-    "restoration": ("Restoration", "power", ()),
     **SECTIONS,
     "applications": ("Applications & Startup", "apps", ("files", "firefox", "boot")),
     "accessibility": ("Accessibility", "accessibility", ()),
@@ -158,10 +157,10 @@ SIDEBAR_ORDER = (
     "spotlight", "notifications", "volume", "accessibility",
 )
 MATERIAL_PAGES = {"material-editor": "Acrylic Glass"}
-GENERAL_PAGES = ("updates", "language", "applications", "startup", "preferences", "restoration")
+GENERAL_PAGES = ("updates", "language", "applications", "startup", "preferences")
 SIDEBAR_COLORS = {
     "spotlight": "#168cf4",
-    "updates": "#168cf4", "language": "#168cf4", "restoration": "#168cf4",
+    "updates": "#168cf4", "language": "#168cf4",
     "wifi": "#168cf4", "bluetooth": "#168cf4", "sharing": "#168cf4", "battery": "#37bd57",
     "general": "#818187", "theme": "#44444a", "dock_bar": "#424248", "display": "#158cf3",
     "desktop": "#29abdc", "widgets": "#8162ce", "windows": "#477cb5",
@@ -170,7 +169,7 @@ SIDEBAR_COLORS = {
     "accessibility": "#3f7fe0",
 }
 SECTION_ALIASES = {**MERGED, "support": "general", "appearance": "theme", "acrylic_glass": "theme",
-                   "weather_panel": "widgets", "desktop_widget": "widgets"}
+                   "weather_panel": "widgets", "desktop_widget": "widgets", "restoration": "updates"}
 
 
 def settings_section(section, widget):
@@ -2283,6 +2282,7 @@ class InstallerWindow(OpaqueSurface):
         self.settings_mode = mode == "settings"
         self.settings_menus = SettingsMenus(self)
         self.audio_tab = 0
+        self._advanced_expanded = False
         self.set_settings_request(section, widget)
         if self.settings_mode:
             section = settings_section(section or "general", widget)
@@ -2685,6 +2685,7 @@ class InstallerWindow(OpaqueSurface):
             self.render()
 
     def set_settings_request(self, section, widget):
+        self.advanced_requested = self.settings_mode and section == "restoration"
         self.requested_widget = widget
         self.requested_weather_panel = self.settings_mode and section == "weather_panel"
         self.requested_desktop_widget = self.settings_mode and section == "desktop_widget"
@@ -2702,7 +2703,7 @@ class InstallerWindow(OpaqueSurface):
             return
         same_page = page == self.page
         reveal = deep_link and (widget is not None or section in (
-            "acrylic_glass", "weather_panel", "desktop_widget", "volume", "microphone"))
+            "acrylic_glass", "weather_panel", "desktop_widget", "volume", "microphone", "restoration"))
         if same_page and not reveal:
             self.filter_settings()
             return
@@ -2739,8 +2740,9 @@ class InstallerWindow(OpaqueSurface):
                 terms += ("Spotlight and launcher scale", "Keyboard shortcuts", "Alt+Space", "Meta+Space", "Command")
             elif page == "accessibility":
                 terms += ("Reduce motion", "Page transitions", "Popup zoom", "Animations", "Motion")
-            elif page == "restoration":
-                terms += ("Reinstall", "Uninstall")
+            elif page == "updates":
+                terms += ("Check for updates", "Update now", "Restoration", "Reinstall", "Uninstall",
+                          "Advanced", "Automatic updates")
             elif page == "general":
                 terms += ("Open KDE System Settings", "Use themed settings in the Apple menu",
                           "Report a bug", "GitHub", "Chip", "Graphics", "Memory", "Startup disk")
@@ -4979,15 +4981,46 @@ class InstallerWindow(OpaqueSurface):
         self.body.addWidget(card)
         self.refresh_update_controls()
         fit_card(True)
-        self.page_restoration()
+        self.page_advanced()
 
-    def page_restoration(self):
+    def page_advanced(self):
+        from release_updates import auto_updates_enabled, set_auto_updates
+
+        if getattr(self, "advanced_requested", False):
+            self._advanced_expanded = True
+            self.advanced_requested = False
         label_font = relative_font(self, .78, QFont.Weight.Medium)
         control_font = relative_font(self, .76)
-        restoration = QFrame()
-        restoration.setObjectName("settingsPanel")
-        actions = QHBoxLayout(restoration)
-        actions.setContentsMargins(SETTINGS_ROW_INSET, 9, SETTINGS_ROW_INSET, 9)
+        advanced = QFrame()
+        advanced.setObjectName("settingsPanel")
+        outer = QVBoxLayout(advanced)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+        toggle = QPushButton()
+        toggle.setObjectName("advancedToggle")
+        toggle.setProperty("generalRow", True)
+        toggle.setMinimumHeight(38)
+        toggle.setAccessibleName(self.t("Advanced"))
+        header = QHBoxLayout(toggle)
+        header.setContentsMargins(SETTINGS_ROW_INSET, 0, SETTINGS_ROW_INSET, 0)
+        title = self.label("Advanced")
+        title.setFont(label_font)
+        header.addWidget(title, 1)
+        arrow = self.label("")
+        arrow.setObjectName("detail")
+        arrow.setFont(label_font)
+        header.addWidget(arrow)
+        outer.addWidget(toggle)
+        body = QWidget()
+        body.setObjectName("advancedBody")
+        content = QVBoxLayout(body)
+        content.setContentsMargins(SETTINGS_ROW_INSET, 0, SETTINGS_ROW_INSET, 10)
+        content.setSpacing(9)
+        divider = QFrame()
+        divider.setObjectName("generalDivider")
+        divider.setFixedHeight(1)
+        content.addWidget(divider)
+        actions = QHBoxLayout()
         restoration_label = self.label("Restoration")
         restoration_label.setFont(label_font)
         actions.addWidget(restoration_label, 1)
@@ -5002,7 +5035,52 @@ class InstallerWindow(OpaqueSurface):
         uninstall.setObjectName("settingsUninstall")
         uninstall.clicked.connect(lambda: self.open_settings_operation("uninstall"))
         actions.addWidget(uninstall)
-        self.body.addWidget(restoration)
+        content.addLayout(actions)
+        switch = SettingsSwitch(self.t("Automatic updates"))
+        switch.setFont(label_font)
+        switch.setObjectName("choice-auto_updates")
+        switch.setChecked(auto_updates_enabled())
+        note = self.label("Checks for new releases in the background and shows notifications. Manual checks still work.")
+        note.setWordWrap(True)
+        note.setProperty("mutedText", True)
+        note.setFont(relative_font(self, .74))
+        switch.setAccessibleDescription(self.t("Checks for new releases in the background and shows notifications. Manual checks still work."))
+        switch.setToolTip(self.t("Checks for new releases in the background and shows notifications. Manual checks still work."))
+
+        def toggle_auto(enabled):
+            try:
+                set_auto_updates(enabled)
+            except OSError:
+                switch.setChecked(not enabled)
+                QMessageBox.warning(self, self.t("Automatic updates"),
+                                    self.t("Could not save the automatic updates preference."))
+                return
+            note.setVisible(enabled)
+            if hasattr(self, "update_action"):
+                self.refresh_update_controls()
+
+        switch.clicked.connect(toggle_auto)
+        note.setVisible(switch.isChecked())
+        content.addWidget(switch)
+        content.addWidget(note)
+        outer.addWidget(body)
+
+        def refresh_arrow():
+            expanded = self._advanced_expanded
+            body.setVisible(expanded)
+            arrow.setText("▴" if expanded else "▾")
+            toggle.setAccessibleDescription(self.t("Hide advanced options" if expanded else "Show advanced options"))
+
+        def flip():
+            self._advanced_expanded = not self._advanced_expanded
+            refresh_arrow()
+
+        toggle.clicked.connect(flip)
+        self.advanced_toggle = toggle
+        self.advanced_body = body
+        self.auto_updates_toggle = switch
+        refresh_arrow()
+        self.body.addWidget(advanced)
 
     def refresh_update_controls(self):
         # Update the existing controls without rebuilding its page.
@@ -5040,6 +5118,9 @@ class InstallerWindow(OpaqueSurface):
             status = self.t(self.update_message)
             if self.blocked_update_project:
                 status += " (" + self.blocked_update_project + ")"
+        from release_updates import auto_updates_enabled
+        if not auto_updates_enabled() and not available and enabled and not status:
+            status = self.t("Automatic updates are off. Check for updates manually.")
         if enabled and self.update_details and not self.blocked_update_project:
             lines = [line for line in self.update_details.splitlines() if line.strip()
                      and not line.strip().startswith("https://")]
