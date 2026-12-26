@@ -64,6 +64,12 @@ environment before release, including uninstall or rollback when applicable.
 Record the environment, outcome and coverage limits. CI complements this
 exercise. The maintainer reviews the actual candidate for visual changes.
 
+## Fork delivery
+
+This fork has a single branch, `main`. Commit and push fixes directly on `main`.
+Where this guide says `dev`, or `dev` and `main`, use `main`.
+Keep each distinct fix in its own commit and push.
+
 ## Delivery
 
 A feature request includes implementation and a commit on `dev` in each
