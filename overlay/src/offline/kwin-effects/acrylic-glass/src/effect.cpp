@@ -2707,9 +2707,11 @@ void BlurEffect::blurSurfaces(const RenderTarget &renderTarget, const RenderView
     // without changing either effect's saved preferences (#89).
     float cornerSquircle = 0.0f;
     const auto shape = w->property("_mttkde_corner_shape_v1").toList();
-    if (shape.size() == 2) {
+    if (shape.size() == 2 || shape.size() == 3) {
         surfaceRect = w->frameGeometry();
-        topCornerRadius = bottomCornerRadius = std::max(0.0f, shape[0].toFloat());
+        topCornerRadius = std::max(0.0f, shape[0].toFloat());
+        bottomCornerRadius = shape.size() == 3
+            ? std::max(0.0f, shape[2].toFloat()) : topCornerRadius;
         cornerSquircle = std::clamp(shape[1].toFloat(), 0.0f, 1.0f);
         cornerRadius = BorderRadius(topCornerRadius, topCornerRadius,
                                     bottomCornerRadius, bottomCornerRadius);
