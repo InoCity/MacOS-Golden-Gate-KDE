@@ -1,23 +1,19 @@
 {
-  "version": "0.116.10",
+  "version": "0.116.11",
   "gallery_commit": "66753111c2a5499538bf8a009073f5b2ea27b56c",
-  "scope": "Fork feature release: Light Mode toggle, lightweight wallpaper packs, QML translations in 15 locales, current-wallpaper preview in Appearance, KWin and Dock fixes, wizard split and theme-switch test isolation.",
+  "scope": "Fork feature release: add the Also include experimental updates switch to Software Update Advanced. The switch saves the update channel, syncs when the page reopens and checks for updates when it changes.",
   "checks": [
     {
-      "command": "Overlay tests on prepared cache 8c2bc92ca22484dea246: QT_QPA_PLATFORM=offscreen LC_ALL=C LANG=C python3 -m pytest -q -p no:cacheprovider tests/test_theme_switch.py -> 124 passed; tests/test_installer_wizard.py with isolated XDG_STATE_HOME -> 77 passed.",
+      "command": "Overlay tests on prepared cache 8c2bc92ca22484dea246: QT_QPA_PLATFORM=offscreen LC_ALL=C LANG=C python3 -m pytest -q -p no:cacheprovider tests/test_installer_wizard.py with isolated XDG_STATE_HOME -> 77 passed; tests/test_release_update.py -> 101 passed, 1 known local failure (test_explicit_update_uses_highest_recommended_release, excluded in CI); tests/test_theme_switch.py -> 124 passed.",
       "result": "passed"
     },
     {
-      "command": "Focused tests: test_light_mode.py, test_wallpaper_quality.py, test_qml_locales.py, test_module_split.py -> 9 passed; new Appearance wallpaper and package resolution tests -> 2 passed.",
-      "result": "passed"
-    },
-    {
-      "command": "git diff --check ok; release evidence source fingerprint matches.",
+      "command": "git diff --check ok; py_compile of changed Python files ok; release evidence source fingerprint matches.",
       "result": "passed"
     }
   ],
   "captures": [],
-  "approval": "On 2026-12-27 the maintainer requested publishing this release (v0.116.10) from the pushed main branch.",
-  "coverage_limits": "Automated checks only; no KDE/Plasma desktop was available, so the Light Mode tile, wallpaper pack controls, Appearance wallpaper samples and KWin/Dock fixes were not reviewed visually. The release is published on the experimental channel because it includes new features.",
-  "source_sha256": "c3cf2507dd7f265f0e60cd3cabc00c91d7537b6ea768e63b1ada3f460151c930"
+  "approval": "On 2026-12-27 the maintainer requested publishing v0.116.11 from the pushed main branch.",
+  "coverage_limits": "Automated checks only; no KDE/Plasma desktop was available, so the new Advanced switch was not reviewed visually. The release is published on the experimental channel because it includes a new feature.",
+  "source_sha256": "8575ebe0e7bc4229c17d91339617691d4b0cba94dc4331f809c35151df4b9e9c"
 }

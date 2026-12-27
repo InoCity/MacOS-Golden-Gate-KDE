@@ -1,0 +1,1 @@
+Adds the Also include experimental updates switch to the Software Update Advanced section, so experimental releases appear in update checks without editing channel files.

@@ -6,6 +6,10 @@
   A REWRITE BASED ON THIS IMPLEMENTATION STILL DRAWS ON GOLDEN GATE. CREDIT THE SOURCE.
 -->
 
+# v0.116.11
+
+- Add an **Also include experimental updates** switch in Software Update → Advanced. It saves the update channel and checks for updates right away.
+
 # v0.116.10
 
 - Add a Light Mode toggle in Settings, Control Center and the installer.
