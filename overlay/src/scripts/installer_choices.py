@@ -37,6 +37,7 @@ ENUMS = {
     "icon_appearance": ("auto", "light", "dark"),
     "color": tuple(COLORS),
     "wallpaper": (*WALLPAPERS, "keep", "custom"),
+    "wallpaper_quality": ("full", "1440p", "1080p", "selected"),
     "launcher": ("tahoe", "keep"),
     "files": ("nautilus", "dolphin", "keep"),
     "shadows": ("none", "soft", "medium", "hard"),
@@ -159,7 +160,7 @@ def defaults() -> dict:
     edition = "golden" if edition_name() == "MacGoldenGate" else "tahoe"
     return dict(
         finder_opaque=True, material_blend={}, always_show_spotlight=always_show_spotlight(), appearance="auto", appearance_explicit=True, icons="regular", icon_appearance="auto", color="blue", wallpaper=edition,
-        wallpaper_explicit=True, wallpaper_path="", launcher="tahoe", panel=True, dock=True, reset_layout=True,
+        wallpaper_explicit=True, wallpaper_path="", wallpaper_quality="full", launcher="tahoe", panel=True, dock=True, reset_layout=True,
         backdrop_blur_mix=True, acrylic_glass=True, rounded_corners=True, shadows="medium", fonts=True,
         firefox=True, firefox_swipe=False, terminal=False,
         window_controls="glassy" if edition == "golden" else "flat", button_position="left",

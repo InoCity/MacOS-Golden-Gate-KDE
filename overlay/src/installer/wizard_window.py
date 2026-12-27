@@ -5411,6 +5411,24 @@ class InstallerWindow(OpaqueSurface):
         hero_layout.addLayout(row)
         options.addWidget(hero)
 
+        if not self.settings_mode:
+            pack_row = QHBoxLayout()
+            pack_label = self.label("Wallpaper pack")
+            pack_label.setFont(relative_font(self, .78, QFont.Weight.Medium))
+            pack_row.addWidget(pack_label, 1)
+            pack = GlassComboBox()
+            pack.setObjectName("choice-wallpaper-quality")
+            pack.setAccessibleName(pack_label.text())
+            pack.setFont(relative_font(self, .76))
+            for key, label in (("full", "All wallpapers (4K/5K)"), ("1440p", "All wallpapers (1440p)"),
+                               ("1080p", "All wallpapers (1080p)"), ("selected", "Only the selected wallpaper")):
+                pack.addItem(self.t(label), key)
+            pack.setCurrentIndex(max(0, pack.findData(self.choices["wallpaper_quality"])))
+            pack.currentIndexChanged.connect(
+                lambda: self.update_choice("wallpaper_quality", pack.currentData()))
+            pack_row.addWidget(pack)
+            options.addLayout(pack_row)
+
         self.user_wallpaper_buttons = {}
         self.user_wallpaper_images = {}
         self._wallpaper_content = self.content
