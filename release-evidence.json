@@ -1,10 +1,14 @@
 {
-  "version": "0.116.11",
+  "version": "0.116.12",
   "gallery_commit": "66753111c2a5499538bf8a009073f5b2ea27b56c",
-  "scope": "Fork feature release: add the Also include experimental updates switch to Software Update Advanced. The switch saves the update channel, syncs when the page reopens and checks for updates when it changes.",
+  "scope": "Fork bug fix release: keep the standalone installed mac-tahoe-theme-switch self-contained after the theme_gtk split. Move the GTK 4 helpers back into theme_switch.py and keep theme_gtk.py as a re-export.",
   "checks": [
     {
-      "command": "Overlay tests on prepared cache 8c2bc92ca22484dea246: QT_QPA_PLATFORM=offscreen LC_ALL=C LANG=C python3 -m pytest -q -p no:cacheprovider tests/test_installer_wizard.py with isolated XDG_STATE_HOME -> 77 passed; tests/test_release_update.py -> 101 passed, 1 known local failure (test_explicit_update_uses_highest_recommended_release, excluded in CI); tests/test_theme_switch.py -> 124 passed.",
+      "command": "Overlay tests on prepared cache 8c2bc92ca22484dea246: QT_QPA_PLATFORM=offscreen LC_ALL=C LANG=C python3 -m pytest -q -p no:cacheprovider tests/test_module_split.py tests/test_theme_switch.py -> 126 passed.",
+      "result": "passed"
+    },
+    {
+      "command": "Standalone installation check: generated mac-tahoe-theme-switch with standalone_source in a temporary HOME and ran it with an empty PYTHONPATH -> logs returned exit code 0 with no missing module.",
       "result": "passed"
     },
     {
@@ -13,7 +17,7 @@
     }
   ],
   "captures": [],
-  "approval": "On 2026-12-27 the maintainer requested publishing v0.116.11 from the pushed main branch.",
-  "coverage_limits": "Automated checks only; no KDE/Plasma desktop was available, so the new Advanced switch was not reviewed visually. The release is published on the experimental channel because it includes a new feature.",
-  "source_sha256": "8575ebe0e7bc4229c17d91339617691d4b0cba94dc4331f809c35151df4b9e9c"
+  "approval": "On 2026-12-27 the maintainer reported the v0.116.10 theme switch traceback from the experimental update and requested fixing it and publishing.",
+  "coverage_limits": "Automated checks and a temporary standalone run only; the real-machine installer update and the live desktop theme switch were not run here because no KDE/Plasma desktop is available. The release stays on the experimental channel because it follows the v0.116.11 experimental update and the unshipped v0.116.11 feature.",
+  "source_sha256": "f04308cf550a610ca4ed3de17cccfe916aa84bad198cf969da386489eb4721e4"
 }

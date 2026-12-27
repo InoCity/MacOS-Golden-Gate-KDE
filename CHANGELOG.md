@@ -6,6 +6,10 @@
   A REWRITE BASED ON THIS IMPLEMENTATION STILL DRAWS ON GOLDEN GATE. CREDIT THE SOURCE.
 -->
 
+# v0.116.12
+
+- Fix the installed `mac-tahoe-theme-switch` failing with `ModuleNotFoundError: No module named 'theme_gtk'` after the v0.116.10 split. The GTK helpers live in `theme_switch.py` again and `theme_gtk.py` only re-exports them.
+
 # v0.116.11
 
 - Add an **Also include experimental updates** switch in Software Update → Advanced. It saves the update channel and checks for updates right away.

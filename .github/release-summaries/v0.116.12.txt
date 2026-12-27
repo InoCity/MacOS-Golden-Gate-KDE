@@ -1,0 +1,1 @@
+Fixes the theme switcher failing with ModuleNotFoundError: theme_gtk after the v0.116.10 split, so the standalone installed switcher runs again.
