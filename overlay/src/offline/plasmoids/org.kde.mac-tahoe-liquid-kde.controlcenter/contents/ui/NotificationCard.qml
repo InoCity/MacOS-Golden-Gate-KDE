@@ -53,6 +53,13 @@ Item {
     readonly property bool hovered: hover.hovered
     readonly property bool interacting: hovered || dismiss.hovered || reply.activeFocus || options.visible
     readonly property bool closeVisible: dismiss.visible && dismiss.opacity > 0
+    // Running jobs are not closable, but Plasma marks them dismissable so the
+    // user can hide their popup without cancelling the download.
+    readonly property bool dismissAvailable: !!model.closable || (compact && !!model.dismissable)
+    function dismissNotification() {
+        if (model.closable) history.close(itemIndex());
+        else history.setData(itemIndex(), true, Notifications.Notifications.DismissedRole);
+    }
     implicitWidth: 316
     implicitHeight: content.implicitHeight
     HoverHandler { id: hover }
@@ -375,7 +382,7 @@ Item {
         x: -20; y: -16
         width: 20; height: 20
         z: 2
-        visible: !!row.model.closable
+        visible: row.dismissAvailable
         opacity: row.hovered || hovered || activeFocus ? 1 : 0
         Accessible.name: i18n("Dismiss")
         background: ControlTile {
@@ -395,7 +402,7 @@ Item {
             color: row.foregroundFor(this)
             opacity: dismiss.hovered ? 0.85 : 0.65
         }
-        onClicked: row.history.close(row.itemIndex())
+        onClicked: row.dismissNotification()
     }
     QQC.ToolButton {
         id: more

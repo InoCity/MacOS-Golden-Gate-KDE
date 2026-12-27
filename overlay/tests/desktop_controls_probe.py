@@ -837,7 +837,8 @@ class History(Rows):
         super().__init__([dict(applicationIconName='dialog-information',applicationName='Test app',
             isGroup=False,isGroupExpanded=False,closable=True,summary='Message',body='Body',type=1,
             percentage=0,hasDefaultAction=True,actionNames=['test-action'],actionLabels=['Run action'],
-            jobState=1,suspendable=True,killable=True,hasReplyAction=True)])
+            jobState=1,suspendable=True,killable=True,hasReplyAction=True,
+            dismissable=True,dismissed=False)])
         self.calls=[]
     @pyqtProperty(int,constant=True)
     def count(self): return 1
@@ -864,7 +865,7 @@ class History(Rows):
     @pyqtSlot(int)
     def clear(self,flags): self.calls.append(('clear',flags))
     def setData(self,index,value,role):
-        self.calls.append(('group',index.row(),value));return True
+        self.calls.append(('data',index.row(),value,role));return True
 history=History()
 notifications=component('NotificationsView.qml',{'history':history})
 notifications.setWidth(344);notifications.setHeight(700);QTest.qWait(30)
@@ -918,7 +919,7 @@ click(child(notifications,'notificationCancel'));assert history.calls[-1]==('can
 click(child(notifications,'notificationDismiss'));assert history.calls[-1]==('close',0)
 click(child(notifications,'clearHistory'));assert history.calls[-1][0]=='clear'
 history.update(0,'isGroup',True)
-click(child(notifications,'notificationGroup'));assert history.calls[-1]==('group',0,True)
+click(child(notifications,'notificationGroup'));assert history.calls[-1][:3]==('data',0,True)
 
 
 # Render the real native banner across palette changes without reconstructing it.
@@ -932,6 +933,8 @@ role = fake('''QtObject {
     property bool isGroup: false
     property bool isGroupExpanded: false
     property bool closable: true
+    property bool dismissable: false
+    property bool dismissed: false
     property bool hasDefaultAction: false
     property bool hasReplyAction: false
     property bool suspendable: false
@@ -1005,6 +1008,15 @@ assert child(notice, 'notificationSummary').property('text') == 'A persistent no
 # Pause and cancel sit beside the progress when the job offers them.
 assert not child(notice, 'notificationJobPause').property('visible')
 assert not child(notice, 'notificationJobCancel').property('visible')
+# A running download is not closable, but its banner offers the same close
+# button to dismiss it without cancelling the transfer.
+dismissedRole = fake('''import org.kde.notificationmanager as Notifications
+QtObject { property int value: Notifications.Notifications.DismissedRole }''').property('value')
+role.setProperty('closable', False); role.setProperty('dismissable', True); QTest.qWait(10)
+assert child(notice, 'notificationDismiss').property('visible')
+click(child(notice, 'notificationDismiss'))
+assert history.calls[-1] == ('data', 0, True, dismissedRole), history.calls[-1]
+role.setProperty('closable', True); role.setProperty('dismissable', False); QTest.qWait(10)
 role.setProperty('suspendable', True); role.setProperty('killable', True); QTest.qWait(10)
 assert child(notice, 'notificationJobPause').property('visible')
 assert child(notice, 'notificationJobPause').property('text') == 'Pause'
