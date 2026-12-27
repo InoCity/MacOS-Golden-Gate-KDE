@@ -22,6 +22,7 @@
 <entry name="showMirroring" type="Bool"><default>true</default></entry>
 <entry name="showDarkMode" type="Bool"><default>true</default></entry>
 <entry name="showScreenshot" type="Bool"><default>true</default></entry>
+<entry name="showLightMode" type="Bool"><default>true</default></entry>
 <entry name="reduceMotion" type="Bool"><default>false</default></entry>
 <entry name="pageTransitions" type="Bool"><default>true</default></entry>
 <entry name="popupZoom" type="Bool"><default>true</default></entry>

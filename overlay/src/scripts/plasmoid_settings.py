@@ -45,6 +45,7 @@ CONTROL_CENTER_FIELDS = {
     "showMirroring": "Screen Mirroring",
     "showDarkMode": "Dark Mode",
     "showScreenshot": "Screenshot",
+    "showLightMode": "Light Mode",
     "showFocus": "Focus",
     "showNotifications": "Notifications",
     "showSettings": "Bluetooth Settings…",

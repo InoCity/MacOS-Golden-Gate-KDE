@@ -2741,7 +2741,7 @@ class InstallerWindow(OpaqueSurface):
             if page == "spotlight":
                 terms += ("Spotlight and launcher scale", "Keyboard shortcuts", "Alt+Space", "Meta+Space", "Command")
             elif page == "accessibility":
-                terms += ("Reduce motion", "Page transitions", "Popup zoom", "Animations", "Motion")
+                terms += ("Light Mode", "Reduce motion", "Page transitions", "Popup zoom", "Animations", "Motion")
             elif page == "updates":
                 terms += ("Check for updates", "Update now", "Restoration", "Reinstall", "Uninstall",
                           "Advanced", "Automatic updates")
