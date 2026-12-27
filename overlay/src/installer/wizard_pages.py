@@ -428,7 +428,8 @@ class WizardPagesMixin:
         fit_card(True)
         self.page_advanced()
     def page_advanced(self):
-        from release_updates import auto_updates_enabled, set_auto_updates
+        from release_updates import (auto_updates_enabled, channel, set_auto_updates,
+                                     set_channel)
 
         if getattr(self, "advanced_requested", False):
             self._advanced_expanded = True
@@ -507,6 +508,34 @@ class WizardPagesMixin:
         note.setVisible(switch.isChecked())
         content.addWidget(switch)
         content.addWidget(note)
+        channels = SettingsSwitch(self.t("Also include experimental updates"))
+        channels.setFont(label_font)
+        channels.setObjectName("choice-experimental_updates")
+        channels.setChecked(channel() == "experimental")
+        channel_note_text = self.t("Recommended updates are always included.")
+        channel_note = self.label(channel_note_text)
+        channel_note.setWordWrap(True)
+        channel_note.setProperty("mutedText", True)
+        channel_note.setFont(relative_font(self, .74))
+        channels.setAccessibleDescription(channel_note_text)
+        channels.setToolTip(channel_note_text)
+
+        def toggle_channel(enabled):
+            try:
+                set_channel("experimental" if enabled else "recommended")
+            except (OSError, ValueError):
+                channels.blockSignals(True)
+                channels.setChecked(channel() == "experimental")
+                channels.blockSignals(False)
+                QMessageBox.warning(self, self.t("Also include experimental updates"),
+                                    self.t("Could not save the update channel."))
+                return
+            if hasattr(self, "check_settings_updates"):
+                self.check_settings_updates()
+
+        channels.clicked.connect(toggle_channel)
+        content.addWidget(channels)
+        content.addWidget(channel_note)
         outer.addWidget(body)
 
         def refresh_arrow():
@@ -523,6 +552,7 @@ class WizardPagesMixin:
         self.advanced_toggle = toggle
         self.advanced_body = body
         self.auto_updates_toggle = switch
+        self.experimental_updates_toggle = channels
         refresh_arrow()
         self.body.addWidget(advanced)
     def page_appearance(self):

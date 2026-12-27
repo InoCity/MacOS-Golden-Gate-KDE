@@ -1383,11 +1383,22 @@ assert window.content.findChild(QLabel, 'general-update-count').isHidden()
 window.settings_forward.click()
 assert window.page == 'updates'
 from PyQt6.QtCore import QTimer
+checks = []
 def checked():
+    checks.append(True)
     QTimer.singleShot(0, lambda: bridge.updateChecked.emit({'reachable': True, 'available': False}))
 bridge.checkForUpdates = checked
-# This fork does not show the experimental channel switch in Settings.
-assert not hasattr(window, "channel_selector")
+from release_updates import channel
+channels = window.advanced_body.findChild(QWidget, 'choice-experimental_updates')
+assert channels is window.experimental_updates_toggle
+assert channels.parentWidget() is window.advanced_body
+assert not channels.isChecked() and channel() == 'recommended'
+channels.click()
+assert channels.isChecked() and channel() == 'experimental' and len(checks) == 1
+QTest.qWait(50)
+channels.click()
+assert not channels.isChecked() and channel() == 'recommended' and len(checks) == 2
+QTest.qWait(50)
 
 bridge.updateInstaller = lambda: None
 panel = window.update_action.parentWidget()

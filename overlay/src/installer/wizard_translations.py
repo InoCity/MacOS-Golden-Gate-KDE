@@ -507,6 +507,7 @@ Automatic updates|Actualizaciones automáticas|自动更新|Atualizações autom
 Checks for new releases in the background and shows notifications. Manual checks still work.|Busca nuevas versiones en segundo plano y muestra notificaciones. Las comprobaciones manuales siguen funcionando.|在后台检查新版本并显示通知。手动检查仍可使用。|Verifica novas versões em segundo plano e mostra notificações. A verificação manual continua funcionando.|Prüft im Hintergrund auf neue Versionen und zeigt Benachrichtigungen an. Manuelle Prüfungen funktionieren weiterhin.
 Automatic updates are off. Check for updates manually.|Las actualizaciones automáticas están desactivadas. Busca actualizaciones manualmente.|自动更新已关闭。请手动检查更新。|As atualizações automáticas estão desativadas. Verifique atualizações manualmente.|Automatische Updates sind aus. Prüfe manuell auf Updates.
 Could not save the automatic updates preference.|No se pudo guardar la preferencia de actualizaciones automáticas.|无法保存自动更新偏好设置。|Não foi possível salvar a preferência de atualizações automáticas.|Die Einstellung für automatische Updates konnte nicht gespeichert werden.
+Could not save the update channel.|No se pudo guardar el canal de actualizaciones.|无法保存更新渠道。|Não foi possível salvar o canal de atualização.|Der Aktualisierungskanal konnte nicht gespeichert werden.
 Hide advanced options|Ocultar opciones avanzadas|隐藏高级选项|Ocultar opções avançadas|Erweiterte Optionen ausblenden
 Show advanced options|Mostrar opciones avanzadas|显示高级选项|Mostrar opções avançadas|Erweiterte Optionen anzeigen'''
 

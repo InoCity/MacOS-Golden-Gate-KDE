@@ -568,7 +568,8 @@ class InstallerWindow(WizardPagesMixin, OpaqueSurface):
                 terms += ("Light Mode", "Reduce motion", "Page transitions", "Popup zoom", "Animations", "Motion")
             elif page == "updates":
                 terms += ("Check for updates", "Update now", "Restoration", "Reinstall", "Uninstall",
-                          "Advanced", "Automatic updates")
+                          "Advanced", "Automatic updates", "Also include experimental updates",
+                          "Recommended updates are always included.")
             elif page == "general":
                 terms += ("Open KDE System Settings", "Use themed settings in the Apple menu",
                           "Report a bug", "GitHub", "Chip", "Graphics", "Memory", "Startup disk")
@@ -2398,12 +2399,14 @@ class InstallerWindow(WizardPagesMixin, OpaqueSurface):
 
 
     def sync_auto_updates(self):
-        """Re-read the preference when Settings is already on the Updates page."""
-        from release_updates import auto_updates_enabled
+        """Re-read update preferences when Settings is already on the Updates page."""
+        from release_updates import auto_updates_enabled, channel
         switch = getattr(self, "auto_updates_toggle", None)
-        if switch is None:
-            return
-        switch.setChecked(auto_updates_enabled())
+        if switch is not None:
+            switch.setChecked(auto_updates_enabled())
+        channels = getattr(self, "experimental_updates_toggle", None)
+        if channels is not None:
+            channels.setChecked(channel() == "experimental")
         self.refresh_update_controls()
 
     def refresh_update_controls(self):
