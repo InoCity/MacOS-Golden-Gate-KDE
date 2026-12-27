@@ -356,7 +356,7 @@ def test_apply_no_warn_when_loaded_set_unreadable(monkeypatch, tmp_path, capsys)
     assert "could not load" not in capsys.readouterr().err
 
 
-def test_apply_finishes_cycle_and_reconfigure_when_extras_raise(monkeypatch):
+def test_apply_finishes_cycle_and_reconfigure_when_extras_raise(monkeypatch, sandbox):
     """An unexpected local-extras failure must not skip the widget-style
     cycle or KWin reconfigure after the on-disk theme has already changed."""
     import theme_switch
@@ -368,10 +368,13 @@ def test_apply_finishes_cycle_and_reconfigure_when_extras_raise(monkeypatch):
     monkeypatch.setattr(theme_switch, "_apply_wallpaper",
                         lambda mode, **kw:
                         calls.append(("wallpaper", mode)) or True)
+    monkeypatch.setattr(theme_switch, "_apply_desktoptheme_live", lambda theme: False)
     monkeypatch.setattr(theme_switch, "_apply_lookandfeel_live",
-                        lambda laf: calls.append(("laf", laf)) or True)
+                        lambda laf, **kw: calls.append(("laf", laf)) or True)
     monkeypatch.setattr(theme_switch, "apply_cursortheme_live",
                         lambda theme: calls.append(("cursor", theme)) or True)
+    monkeypatch.setattr(theme_switch, "_capture_wallpapers_with_retry",
+                        lambda *args, **kw: [])
 
     def boom(_mode):
         calls.append(("extras-attempted",))
@@ -383,6 +386,10 @@ def test_apply_finishes_cycle_and_reconfigure_when_extras_raise(monkeypatch):
                         lambda target: calls.append(("cycle", target)) or True)
     monkeypatch.setattr(theme_switch, "_qdbus",
                         lambda *args: calls.append(("qdbus", args)) or True)
+    monkeypatch.setattr(theme_switch, "refresh_icons_live", lambda: None)
+    monkeypatch.setattr(theme_switch, "patch_dock_transparency", lambda: True)
+    monkeypatch.setattr(theme_switch, "_restore_or_warn_foreign_effects", lambda effects: [])
+    monkeypatch.setattr(theme_switch, "_restore_own_compiled_effects", lambda: None)
 
     assert theme_switch.apply("light") is False
     assert ("extras-attempted",) in calls
