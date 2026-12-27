@@ -6,6 +6,17 @@
   A REWRITE BASED ON THIS IMPLEMENTATION STILL DRAWS ON GOLDEN GATE. CREDIT THE SOURCE.
 -->
 
+# v0.116.10
+
+- Add a Light Mode toggle in Settings, Control Center and the installer.
+- Add installer wallpaper pack choices: All wallpapers (4K/5K), 1440p, 1080p, or Only the selected wallpaper.
+- Complete QML widget translations in 15 locales and update the translation catalogs.
+- Show the current Plasma wallpaper in the Settings Appearance samples instead of the edition wallpaper.
+- Keep maximized window bottom corners square and keep liquid glass off custom app popup menus.
+- Dismiss running job notification banners with the close button and keep the Dock visible while a task context menu is open.
+- Split the installer wizard and theme switch helpers into smaller modules.
+- Isolate the theme-switch cleanup test from the real Plasma config and show the InoCity mod credit in the installer banner.
+
 # v0.116.9
 
 - Restart Settings after an inline install and return to the Updates page; a failed launch falls back to `QProcess.startDetached`.

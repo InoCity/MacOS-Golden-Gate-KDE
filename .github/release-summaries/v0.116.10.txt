@@ -1,0 +1,1 @@
+Adds a Light Mode toggle, lightweight wallpaper packs, QML widget translations in 15 locales and a current-wallpaper preview in Appearance, plus KWin and Dock fixes and a cleaner wizard split.

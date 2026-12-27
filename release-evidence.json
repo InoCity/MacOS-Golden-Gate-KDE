@@ -1,27 +1,23 @@
 {
-  "version": "0.116.9",
+  "version": "0.116.10",
   "gallery_commit": "66753111c2a5499538bf8a009073f5b2ea27b56c",
-  "scope": "Fork maintenance release: restart Settings after an inline install, automatic-update switch honored by the watcher, diagnostics, Flatpak theme overrides, Spotlight cache, clipboard cap, widget performance fixes, weekly upstream check and CI coverage.",
+  "scope": "Fork feature release: Light Mode toggle, lightweight wallpaper packs, QML translations in 15 locales, current-wallpaper preview in Appearance, KWin and Dock fixes, wizard split and theme-switch test isolation.",
   "checks": [
     {
-      "command": "Overlay test module selection on prepared cache c0b81df15595c5bdb07f: QT_QPA_PLATFORM=offscreen LC_ALL=C LANG=C python3 -m pytest -q -p no:cacheprovider (base tests plus inline restart, KWin compat, diagnostics, spotlight, release update; test_theme_switch skipped locally without kwriteconfig6) -> 301 passed, 1 deselected.",
+      "command": "Overlay tests on prepared cache 8c2bc92ca22484dea246: QT_QPA_PLATFORM=offscreen LC_ALL=C LANG=C python3 -m pytest -q -p no:cacheprovider tests/test_theme_switch.py -> 124 passed; tests/test_installer_wizard.py with isolated XDG_STATE_HOME -> 77 passed.",
       "result": "passed"
     },
     {
-      "command": "Focused tests: test_release_update.py 24 passed, test_desktop_diagnostics.py 4 passed, test_inline_install_restart.py 1 passed, test_kwin_plugin_compat.py 15 passed, test_spotlight.py -k \"app_index or command_search or ukrainian_app_names\" 4 passed, test_theme_switch.py -k \"flatpak or local_extras\" 5 passed, wrapper test_publish_pair.py + test_upstream_check.py 6 passed.",
+      "command": "Focused tests: test_light_mode.py, test_wallpaper_quality.py, test_qml_locales.py, test_module_split.py -> 9 passed; new Appearance wallpaper and package resolution tests -> 2 passed.",
       "result": "passed"
     },
     {
-      "command": "Native clipboard: cmake build of clipd and dbus-run-session tests/native/clipboard_store.py -> NATIVE_STORE_OK.",
-      "result": "passed"
-    },
-    {
-      "command": "git diff --check ok; py_compile of changed Python files ok; release evidence source fingerprint matches.",
+      "command": "git diff --check ok; release evidence source fingerprint matches.",
       "result": "passed"
     }
   ],
   "captures": [],
-  "approval": "On 2026-12-26 the maintainer requested publishing this release (v0.116.9) from the pushed main branch.",
-  "coverage_limits": "Automated checks only plus a Node mock for TaskTools and a native clipboard build; no KDE/Plasma desktop was available, so QML changes (colorizer, TaskManager, PulseAudio) and Flatpak overrides were not exercised visually. test_plasmoid_settings has one pre-existing fork schema failure and test_theme_switch has a local KDE state leak guard; neither is caused by this release. One unrelated test-installer timing failure passed on rerun.",
-  "source_sha256": "fc45349ef45b7bf1edc7decfe123487e387d19ab1d3edcc2744e7f5bbaa82a22"
+  "approval": "On 2026-12-27 the maintainer requested publishing this release (v0.116.10) from the pushed main branch.",
+  "coverage_limits": "Automated checks only; no KDE/Plasma desktop was available, so the Light Mode tile, wallpaper pack controls, Appearance wallpaper samples and KWin/Dock fixes were not reviewed visually. The release is published on the experimental channel because it includes new features.",
+  "source_sha256": "c3cf2507dd7f265f0e60cd3cabc00c91d7537b6ea768e63b1ada3f460151c930"
 }
