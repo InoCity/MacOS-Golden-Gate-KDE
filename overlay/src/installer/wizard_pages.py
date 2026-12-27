@@ -532,9 +532,10 @@ class WizardPagesMixin:
         modes = (("light", "Light"), ("dark", "Dark"), ("auto", "Auto"))
         if not self.settings_mode:
             modes = (modes[2], *modes[:2])
+        wallpaper = current_wallpaper_preview() if self.settings_mode else None
         for mode, caption in modes:
             button = self.image_choice(selector, group, "choice-appearance-" + mode, caption,
-                                       appearance_art(self.asset_edition, mode))
+                                       appearance_art(self.asset_edition, mode, wallpaper))
             self.bind_choice("appearance", mode, button)
             button.setChecked(mode == (self.queued_appearance or self.pending_appearance or self.choices["appearance"]))
             button.clicked.connect(lambda _, choice=mode: self.select("appearance", choice))

@@ -230,6 +230,66 @@ assert window.choices['appearance_explicit'] is True
     subprocess.run([sys.executable, "-c", script], cwd=repo, env=env, check=True, timeout=30)
 
 
+def test_wallpaper_preview_resolves_user_files_and_packages(sandbox):
+    import theme_switch
+    from PyQt6.QtGui import QImage
+
+    custom = sandbox / "Pictures/custom wallpaper.png"
+    custom.parent.mkdir(parents=True)
+    image = QImage(64, 36, QImage.Format.Format_RGB32)
+    assert image.save(str(custom))
+    assert theme_switch._wallpaper_image_file(custom.as_uri()) == custom
+
+    package = Path(os.environ["XDG_DATA_HOME"]) / "wallpapers/MacGoldenGate"
+    folder = package / "contents/images"
+    folder.mkdir(parents=True)
+    wall = folder / "5120x2880.jpg"
+    assert image.save(str(wall), "JPG")
+    assert theme_switch._wallpaper_image_file(f"file://{package}") == wall
+    assert theme_switch._wallpaper_image_file("MacGoldenGate") == wall
+
+
+def test_settings_appearance_samples_use_current_wallpaper(repo, sandbox):
+    script = r'''
+import os
+from pathlib import Path
+from PyQt6.QtCore import QSize
+from PyQt6.QtGui import QColor, QImage
+from PyQt6.QtWidgets import QApplication
+from installer_ui import _make_installer_bridge
+from wizard_window import InstallerWindow
+import wizard_components
+
+config = Path(os.environ['XDG_CONFIG_HOME'])
+wallpaper = Path(os.environ['HOME']) / 'Pictures/custom wallpaper.png'
+wallpaper.parent.mkdir(parents=True, exist_ok=True)
+image = QImage(320, 180, QImage.Format.Format_RGB32)
+image.fill(QColor('#ff00ff'))
+assert image.save(str(wallpaper))
+(config / 'plasma-org.kde.plasma.desktop-appletsrc').write_text(
+    '[Containments][1]\nplugin=org.kde.plasma.folder\nlastScreen=0\n'
+    'wallpaperplugin=org.kde.image\n'
+    '[Containments][1][Wallpaper][org.kde.image][General]\n'
+    'Image=' + wallpaper.as_uri() + '\n')
+app = QApplication([])
+window = InstallerWindow(_make_installer_bridge(), mode='settings', section='theme')
+window.show(); app.processEvents()
+choices = dict(window.choice_widgets['appearance'])
+for mode in ('light', 'dark', 'auto'):
+    custom = wizard_components.appearance_art(
+        window.asset_edition, mode, wallpaper).pixmap(QSize(78, 48)).toImage()
+    fallback = wizard_components.appearance_art(
+        window.asset_edition, mode).pixmap(QSize(78, 48)).toImage()
+    shown = choices[mode].icon().pixmap(QSize(78, 48)).toImage()
+    assert shown == custom and shown != fallback, mode
+'''
+    env = os.environ | {
+        "QT_QPA_PLATFORM": "offscreen", "MAC_TAHOE_NO_UPDATE_CHECK": "true",
+        "PYTHONPATH": os.pathsep.join(str(repo / "src" / name) for name in ("installer", "scripts")),
+    }
+    subprocess.run([sys.executable, "-c", script], cwd=repo, env=env, check=True, timeout=30)
+
+
 @pytest.mark.parametrize("incoming", ["MacTahoe", "MacGoldenGate"])
 @pytest.mark.parametrize("outgoing", ["MacTahoe", "MacGoldenGate"])
 def test_guided_upgrade_retains_choices_and_updates_edition_defaults(repo, sandbox, incoming, outgoing):

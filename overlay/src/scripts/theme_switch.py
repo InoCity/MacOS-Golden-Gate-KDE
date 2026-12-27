@@ -1028,6 +1028,61 @@ def _current_wallpapers() -> list[dict[str, object]]:
     return live or _wallpapers_from_config()
 
 
+_WALLPAPER_IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
+
+
+def _wallpaper_image_file(value: str) -> Path | None:
+    """Resolve a Plasma Wallpaper/Image value to a readable image path."""
+    from urllib.parse import unquote, urlparse
+
+    value = str(value).strip()
+    if not value:
+        return None
+    if value.startswith("file:"):
+        parsed = urlparse(value)
+        if parsed.scheme != "file" or parsed.netloc not in ("", "localhost"):
+            return None
+        value = unquote(parsed.path)
+    candidate = Path(value).expanduser()
+    if not candidate.exists():
+        data_home = Path(os.environ.get("XDG_DATA_HOME") or
+                         str(Path.home() / ".local/share"))
+        for root in (data_home / "wallpapers", Path("/usr/share/wallpapers")):
+            package = root / value
+            if package.exists():
+                candidate = package
+                break
+    if candidate.is_file():
+        return candidate
+    if candidate.is_dir():
+        for folder in (candidate / "contents/images", candidate / "images",
+                       candidate / "contents", candidate):
+            try:
+                images = [path for path in folder.iterdir()
+                          if path.is_file() and
+                          (path.suffix.lower() in _WALLPAPER_IMAGE_SUFFIXES or
+                           path.name == "wallpaper")]
+            except OSError:
+                continue
+            if images:
+                try:
+                    return max(images, key=lambda path: path.stat().st_size)
+                except OSError:
+                    return sorted(images)[0]
+    return None
+
+
+def _current_wallpaper_image() -> Path | None:
+    """Return the user's current Plasma image wallpaper for a preview."""
+    for entry in _wallpapers_from_config():
+        if entry.get("plugin", "org.kde.image") != "org.kde.image":
+            continue
+        image = _wallpaper_image_file(str(entry.get("image", "")))
+        if image is not None:
+            return image
+    return None
+
+
 def _capture_wallpapers_with_retry(*, attempts: int = 4,
                                    wait_seconds: int = 5) -> list[dict[str, object]]:
     # Plasma may answer before its desktop containments finish restoring.

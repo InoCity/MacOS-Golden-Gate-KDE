@@ -34,7 +34,7 @@ from PyQt6.QtWidgets import (
 
 from glass_sample import GlassSample
 from control_settings import CONTROLS, MERGED, PAGES as CONTROL_PAGES, add_page_controls, prepare_control_views
-from theme_switch import FIXED_ICON_STYLES, icon_appearance
+from theme_switch import FIXED_ICON_STYLES, _current_wallpaper_image, icon_appearance
 from boot_icons import LABELS as BOOT_ICONS, selected_icon
 from installer_choices import COLORS, GLASS_PRESETS, defaults, validate
 from localization import effective_language
@@ -546,7 +546,15 @@ class IconStyleButton(AppliedChoice, QToolButton):
     pass
 
 
-def appearance_art(edition, mode):
+def current_wallpaper_preview():
+    """Current Plasma image wallpaper path for Appearance samples, if any."""
+    try:
+        return _current_wallpaper_image()
+    except (OSError, ValueError):
+        return None
+
+
+def appearance_art(edition, mode, wallpaper=None):
     canvas = QPixmap(176, 108)
     painter = QPainter(canvas)
     painter.scale(2, 2)
@@ -555,7 +563,8 @@ def appearance_art(edition, mode):
         painter.save()
         if mode == "auto":
             painter.setClipRect(QRectF(0 if variant == "light" else 44, 0, 44, 54))
-        painter.drawPixmap(0, 0, picture("desktop-"+edition+"-"+variant+".jpg", 88, 54, cover=True))
+        source = wallpaper if wallpaper is not None else "desktop-"+edition+"-"+variant+".jpg"
+        painter.drawPixmap(0, 0, picture(source, 88, 54, cover=True))
         dark = variant == "dark"
         painter.setPen(QPen(QColor(0, 0, 0, 44), .7))
         painter.setBrush(QColor("#42434b" if dark else "#e9edf2"))
