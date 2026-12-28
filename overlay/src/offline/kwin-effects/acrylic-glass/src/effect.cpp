@@ -158,6 +158,80 @@ inline QRect agSnapToPixelGrid(const QRectF& rect)
 
 namespace {
 
+// The Dock uses the same component-wide glass tint as Control Center.
+constexpr int kDockTintRole = 0x4d54475b;
+struct DockTintProfile {
+    QJsonObject profile;
+    double target = 0.0;
+    double maximum = 0.0;
+    bool valid = false;
+};
+DockTintProfile g_dockTintProfile;
+
+QElapsedTimer &dockTintClock()
+{
+    static QElapsedTimer clock;
+    if (!clock.isValid()) clock.start();
+    return clock;
+}
+
+QColor dockTintTarget(const QByteArray &colors, const QRect &sampleRect)
+{
+    if (!g_dockTintProfile.valid || colors.size() != 64 * 64 * 3 || sampleRect.isEmpty()
+        || g_dockTintProfile.profile.value(QStringLiteral("tintTarget")).toString() != QStringLiteral("surface")
+        || g_dockTintProfile.profile.value(QStringLiteral("correction")).toString() != QStringLiteral("shift")) return Qt::transparent;
+    const QRectF area(sampleRect);
+    QColor strongest = Qt::transparent;
+    GlassInk::zonePoints(area, g_dockTintProfile.profile.value(QStringLiteral("sampleCount")).toInt(4), [&](QPointF point) {
+        const int col = std::clamp(int((point.x() - area.x()) * 64.0 / area.width()), 0, 63);
+        const int row = std::clamp(int((point.y() - area.y()) * 64.0 / area.height()), 0, 63);
+        const auto *rgb = reinterpret_cast<const uchar *>(colors.constData()) + (row * 64 + col) * 3;
+        GlassInk::Samples zone;
+        zone.add(QColor(rgb[0], rgb[1], rgb[2]));
+        const auto tint = zone.surfaceTint(Qt::white, g_dockTintProfile.target, g_dockTintProfile.maximum);
+        if (tint.alphaF() > strongest.alphaF()) strongest = tint;
+    });
+    return strongest;
+}
+
+QColor dockTintCurrent(EffectWindow *w, bool *animating = nullptr)
+{
+    const auto state = w->data(kDockTintRole).toMap();
+    const QColor to = state.value(QStringLiteral("to")).value<QColor>();
+    if (!to.isValid()) {
+        if (animating) *animating = false;
+        return Qt::transparent;
+    }
+    const QColor from = state.value(QStringLiteral("from")).value<QColor>();
+    const qint64 start = state.value(QStringLiteral("start")).toLongLong();
+    const int duration = state.value(QStringLiteral("duration")).toInt();
+    const qint64 now = dockTintClock().elapsed();
+    const bool active = from != to && duration > 0 && now < start + duration;
+    if (animating) *animating = active;
+    if (!active || now <= start) return active ? from : to;
+    const double t = std::clamp(double(now - start) / duration, 0.0, 1.0);
+    const double eased = t * t * (3.0 - 2.0 * t);
+    const auto mix = [eased](double a, double b) { return a + eased * (b - a); };
+    return QColor::fromRgbF(mix(from.redF(), to.redF()), mix(from.greenF(), to.greenF()),
+                            mix(from.blueF(), to.blueF()), mix(from.alphaF(), to.alphaF()));
+}
+
+bool setDockTintTarget(EffectWindow *w, const QColor &target)
+{
+    auto state = w->data(kDockTintRole).toMap();
+    const QColor to = state.value(QStringLiteral("to")).value<QColor>();
+    const QColor wanted = target.isValid() ? target : QColor(Qt::transparent);
+    if (!state.isEmpty() && to.isValid() && to == wanted) return false;
+    const QColor current = state.isEmpty() || !to.isValid() ? QColor(Qt::transparent) : dockTintCurrent(w);
+    state.insert(QStringLiteral("from"), current);
+    state.insert(QStringLiteral("to"), wanted);
+    state.insert(QStringLiteral("start"), dockTintClock().elapsed());
+    state.insert(QStringLiteral("duration"), 250);
+    state.insert(QStringLiteral("scheduled"), false);
+    w->setData(kDockTintRole, state);
+    return current != wanted;
+}
+
 GLVertex2D interpolateVertex(const GLVertex2D& from, const GLVertex2D& to, float factor)
 {
     return GLVertex2D{
@@ -901,6 +975,10 @@ void BlurEffect::configureComponentMaterials()
     if (!saved.isEmpty()) ContrastPreset::resolve(saved, profiles);
     const auto profile = profiles.value(QStringLiteral("controlcenter.glass")).toObject();
     const auto contrast = ContrastPreset::settings(profile);
+    g_dockTintProfile.profile = profile;
+    g_dockTintProfile.target = contrast.target;
+    g_dockTintProfile.maximum = contrast.maximumShift / 255. * ContrastPreset::darkeningStrength(profile);
+    g_dockTintProfile.valid = true;
     // Translate the white-label L* separation into a linear luminance threshold.
     m_cardContrast = QVector2D(std::pow((116. - 100. * contrast.target) / 116., 3.),
                                0.7 * ContrastPreset::darkeningStrength(profile) * contrast.maximumShift / 255.);
@@ -945,11 +1023,11 @@ void BlurEffect::configureComponentMaterials()
         const auto n = [&](const char *key, double fallback, double lo, double hi) {
             return float(GlassMaterials::number(v, key, fallback, lo, hi));
         };
-        const bool dock = it.key() == QStringLiteral("dock") || it.key() == QStringLiteral("panel");
+        const bool panelKernel = it.key() == QStringLiteral("panel");
         const double strength = n("BlurStrength", 5, 0, blurStrengthValues.size());
         if (strength > 0) {
-            if (dock) {
-                // Preserve the original Dock's compact three-level kernel at 5.
+            if (panelKernel) {
+                // Preserve the original panel's compact three-level kernel at 5.
                 material.iterations = std::min(size_t(3), size_t(std::max(1.0, std::ceil(strength))));
                 material.offset = strength * 0.14f;
                 material.expand = int(std::ceil(std::max(50.0, strength * 10.0)));
@@ -2669,9 +2747,34 @@ void BlurEffect::blurSurfaces(const RenderTarget &renderTarget, const RenderView
     }
 
     const QPalette windowPalette = w->window()->palette();
-    const auto &gradientTop = gradientColorForPalette(material.top, material.topDark, windowPalette);
-    const auto &gradientCenter = gradientColorForPalette(material.center, material.centerDark, windowPalette);
-    const auto &gradientBottom = gradientColorForPalette(material.bottom, material.bottomDark, windowPalette);
+    QVector4D gradientTop = gradientColorForPalette(material.top, material.topDark, windowPalette);
+    QVector4D gradientCenter = gradientColorForPalette(material.center, material.centerDark, windowPalette);
+    QVector4D gradientBottom = gradientColorForPalette(material.bottom, material.bottomDark, windowPalette);
+    const auto dockMaterial = m_componentMaterials.constFind(QStringLiteral("dock"));
+    const bool projectDock = dockSurface && dockMaterial != m_componentMaterials.cend() && &material == &dockMaterial.value();
+    bool adaptiveDockTint = false;
+    if (projectDock && BlurConfig::dynamicTinting() && g_dockTintProfile.valid) {
+        bool animating = false;
+        const QColor tint = dockTintCurrent(w, &animating);
+        gradientTop = gradientCenter = gradientBottom = QVector4D(tint.redF(), tint.greenF(), tint.blueF(), tint.alphaF());
+        adaptiveDockTint = true;
+        if (animating) {
+            auto state = w->data(kDockTintRole).toMap();
+            if (!state.value(QStringLiteral("scheduled")).toBool()) {
+                state.insert(QStringLiteral("scheduled"), true);
+                w->setData(kDockTintRole, state);
+                QTimer::singleShot(16, Qt::PreciseTimer, this, [this, w] {
+                    if (!m_windows.contains(w)) return;
+                    auto current = w->data(kDockTintRole).toMap();
+                    if (!current.isEmpty()) {
+                        current.insert(QStringLiteral("scheduled"), false);
+                        w->setData(kDockTintRole, current);
+                    }
+                    effects->addRepaint(w->frameGeometry().toAlignedRect());
+                });
+            }
+        }
+    }
     const float surfaceOpacity = material.launcherTint ? opacity : opacity * opacity;
     const float modulation = surfaceOpacity * blurInfo.glassReveal;
 
@@ -2764,7 +2867,8 @@ void BlurEffect::blurSurfaces(const RenderTarget &renderTarget, const RenderView
     const bool plasma = resourceClass == QStringLiteral("plasmashell") || resourceClass == QStringLiteral("org.kde.plasmashell");
     const auto caption = w->caption();
     const bool notification = isProjectNotification(resourceClass, caption);
-    const bool componentTint = notification || (plasma && (usesControlCenterGlass(caption)
+    const bool dockTint = projectDock && plasma;
+    const bool componentTint = dockTint || notification || (plasma && (usesControlCenterGlass(caption)
         || caption == QStringLiteral("mttkde-wifi") || caption == QStringLiteral("mttkde-bluetooth")
         || caption == QStringLiteral("mttkde-battery")));
     const bool inPlace = qFuzzyIsNull(data.xTranslation()) && qFuzzyIsNull(data.yTranslation())
@@ -2898,7 +3002,7 @@ void BlurEffect::blurSurfaces(const RenderTarget &renderTarget, const RenderView
             pass.shader->setUniform(pass.highlightWidthLocation, float(optics.highlightWidth * viewport.scale()));
             pass.shader->setUniform(pass.highlightStrengthLocation, optics.highlightStrength);
             pass.shader->setUniform(pass.launcherTintLocation, int(material.launcherTint));
-            pass.shader->setUniform(pass.darkGradientOverlayLocation, int(material.gradient));
+            pass.shader->setUniform(pass.darkGradientOverlayLocation, int(material.gradient || adaptiveDockTint));
             pass.shader->setUniform(pass.cardContrastLocation, cardContrast);
             pass.shader->setUniform(pass.dockSurfaceLocation, int(dockSurface));
             pass.shader->setUniform(pass.backgroundSizeLocation,
@@ -2980,7 +3084,7 @@ void BlurEffect::blurSurfaces(const RenderTarget &renderTarget, const RenderView
     // when the Siri capsule and results are drawn in separate passes.
     const bool samplePopup = namedPopup && !(hasSiriBar(w)
         && &material == &materialFor(w) && blurInfo.clientShapes.size() > 1);
-    const bool spatialBackdrop = (plasma && samplePopup) || shellMenu || about || notification || panel;
+    const bool spatialBackdrop = dockTint || (plasma && samplePopup) || shellMenu || about || notification || panel;
     if ((panel || BlurConfig::dynamicTinting()) && spatialBackdrop && !sampleRect.isEmpty() && (!componentTint || inPlace)) {
         constexpr int movingAboutInterval = 250;
         const int sampleInterval = about && w->isUserMove() ? movingAboutInterval : settledInterval;
@@ -3033,15 +3137,21 @@ void BlurEffect::blurSurfaces(const RenderTarget &renderTarget, const RenderView
                             moving << int(w->window()->pid()) << frame << caption;
                             QDBusConnection::sessionBus().send(moving);
                         }
-                        const auto signal = QStringLiteral("controlBackdrop");
-                        auto message = (shellMenu || about || panel)
-                            ? QDBusMessage::createTargetedSignal(QStringLiteral("org.kde.plasmashell"), path, interface, signal)
-                            : QDBusMessage::createSignal(path, interface, signal);
-                        message << int(w->window()->pid()) << frame << sampleRect << colors
-                                << (panel ? QStringLiteral("mttkde-panel-ink")
-                                    : shellMenu ? QStringLiteral("mttkde-shell-menu") : w->caption());
-                        QDBusConnection::sessionBus().send(message);
+                        if (!dockTint) {
+                            const auto signal = QStringLiteral("controlBackdrop");
+                            auto message = (shellMenu || about || panel)
+                                ? QDBusMessage::createTargetedSignal(QStringLiteral("org.kde.plasmashell"), path, interface, signal)
+                                : QDBusMessage::createSignal(path, interface, signal);
+                            message << int(w->window()->pid()) << frame << sampleRect << colors
+                                    << (panel ? QStringLiteral("mttkde-panel-ink")
+                                        : shellMenu ? QStringLiteral("mttkde-shell-menu") : w->caption());
+                            QDBusConnection::sessionBus().send(message);
+                        }
                     }
+                }
+                if (complete && dockTint && BlurConfig::dynamicTinting()) {
+                    if (setDockTintTarget(w, dockTintTarget(colors, sampleRect)))
+                        effects->addRepaint(w->frameGeometry().toAlignedRect());
                 }
                 if (complete && notification) {
                     const auto average = total / (side * side);
