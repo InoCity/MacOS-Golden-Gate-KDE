@@ -13,10 +13,11 @@ def test_screen_corners_are_painted_after_the_scene():
         "void BlurEffect::slotDisplayCorners", 1
     )[0]
     scene = paint.index("effects->paintScreen(")
-    overlay = paint.index("GL_TRIANGLES, 0, 24")
+    overlay = paint.index("GL_TRIANGLES, 0, cornerCount * 6")
     assert scene < overlay
     assert "width - extent, height - extent" in paint
-    assert "QVector4D(14.0f / 255.0f, 17.0f / 255.0f, 23.0f / 255.0f, 242.0f / 255.0f)" in paint
+    assert "QVector4D(14.0f / 255.0f, 17.0f / 255.0f, 23.0f / 255.0f, 1.0f)" in paint
+    assert "skipTop" in paint
     assert "screenCornerFragment" in text
 
 

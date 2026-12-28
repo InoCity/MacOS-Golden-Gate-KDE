@@ -911,7 +911,13 @@ bool BlurEffect::paintScreen(const RenderTarget &renderTarget, const RenderViewp
     GLVertexBuffer *vbo = GLVertexBuffer::streamingBuffer();
     vbo->reset();
     vbo->setAttribLayout(std::span(GLVertexBuffer::GLVertex2DLayout), sizeof(GLVertex2D));
-    if (auto result = vbo->map<GLVertex2D>(24)) {
+    // A maximized window rounds its own top corners at 22 px; skip the top
+    // overlay then so the two contours do not show as a doubled edge.
+    const EffectWindow *active = effects->activeWindow();
+    const bool skipTop = active && !active->isFullScreen()
+        && active->window()->maximizeMode() == MaximizeFull;
+    const int cornerCount = skipTop ? 2 : 4;
+    if (auto result = vbo->map<GLVertex2D>(cornerCount * 6)) {
         auto map = *result;
         size_t index = 0;
         const struct {
@@ -923,7 +929,9 @@ bool BlurEffect::paintScreen(const RenderTarget &renderTarget, const RenderViewp
             {0.0f, height - extent, false, true},
             {width - extent, height - extent, true, true},
         };
-        for (const auto &corner : corners) {
+        const int firstCorner = skipTop ? 2 : 0;
+        for (int cornerIndex = firstCorner; cornerIndex < 4; ++cornerIndex) {
+            const auto &corner = corners[cornerIndex];
             const float x0 = corner.x0;
             const float y0 = corner.y0;
             const float x1 = x0 + extent;
@@ -954,11 +962,11 @@ bool BlurEffect::paintScreen(const RenderTarget &renderTarget, const RenderViewp
     m_screenCornersPass.shader->setUniform(m_screenCornersPass.mvpMatrixLocation, projection);
     m_screenCornersPass.shader->setUniform(m_screenCornersPass.extentLocation, extent);
     m_screenCornersPass.shader->setUniform(m_screenCornersPass.colorLocation,
-        QVector4D(14.0f / 255.0f, 17.0f / 255.0f, 23.0f / 255.0f, 242.0f / 255.0f));
+        QVector4D(14.0f / 255.0f, 17.0f / 255.0f, 23.0f / 255.0f, 1.0f));
     glEnable(GL_BLEND);
     glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
     vbo->bindArrays();
-    vbo->draw(GL_TRIANGLES, 0, 24);
+    vbo->draw(GL_TRIANGLES, 0, cornerCount * 6);
     vbo->unbindArrays();
     glDisable(GL_BLEND);
     manager->popShader();
@@ -2919,9 +2927,7 @@ void BlurEffect::blurSurfaces(const RenderTarget &renderTarget, const RenderView
         topCornerRadius = bottomCornerRadius = 6.0f;
 
     } else if (!w->isFullScreen()) {
-        // Maximized windows stay square; the screen-corner mask above all
-        // windows draws the display contour.
-        topCornerRadius = bottomCornerRadius = w->window()->maximizeMode() == MaximizeFull ? 0.0f : 22.0f;
+        topCornerRadius = bottomCornerRadius = 22.0f;
     }
 
     QRectF surfaceRect = w->frameGeometry();
