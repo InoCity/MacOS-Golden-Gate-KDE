@@ -547,6 +547,63 @@ BlurEffect::BlurEffect()
         m_noisePass.noiseTextureSizeLocation = m_noisePass.shader->uniformLocation("noiseTextureSize");
     }
 
+    // Screen corners: a light display-level rounding drawn after all windows.
+    const QByteArray screenCornerVertex = R"GLSL(#version 140
+uniform mat4 modelViewProjectionMatrix;
+in vec2 position;
+in vec2 texcoord;
+out vec2 uv;
+void main(void)
+{
+    gl_Position = modelViewProjectionMatrix * vec4(position, 0.0, 1.0);
+    uv = texcoord;
+}
+)GLSL";
+    const QByteArray screenCornerFragment = R"GLSL(#version 140
+uniform float extent;
+uniform vec4 color;
+in vec2 uv;
+out vec4 fragColor;
+float curveX(float t, float c)
+{
+    float r = 1.0 - t;
+    return r * r * (r + 3.0 * c * t);
+}
+float curveY(float t, float c)
+{
+    float r = 1.0 - t;
+    return t * t * (3.0 * c * r + t);
+}
+void main()
+{
+    float x = clamp(uv.x / extent, 0.0, 1.0);
+    float y = uv.y / extent;
+    float lo = 0.0;
+    float hi = 1.0;
+    for (int i = 0; i < 10; ++i) {
+        float mid = 0.5 * (lo + hi);
+        if (curveX(mid, 0.28) > x) lo = mid;
+        else hi = mid;
+    }
+    float t = 0.5 * (lo + hi);
+    float curve = curveY(t, 0.28);
+    float d = (y - curve) * extent;
+    float cover = 1.0 - smoothstep(-0.75, 0.75, d);
+    if (cover <= 0.0) discard;
+    float alpha = color.a * cover;
+    fragColor = vec4(color.rgb * alpha, alpha);
+}
+)GLSL";
+    m_screenCornersPass.shader = ShaderManager::instance()->generateCustomShader(
+        ShaderTrait::MapTexture, screenCornerVertex, screenCornerFragment);
+    if (m_screenCornersPass.shader) {
+        m_screenCornersPass.mvpMatrixLocation = m_screenCornersPass.shader->uniformLocation("modelViewProjectionMatrix");
+        m_screenCornersPass.extentLocation = m_screenCornersPass.shader->uniformLocation("extent");
+        m_screenCornersPass.colorLocation = m_screenCornersPass.shader->uniformLocation("color");
+    } else {
+        qCWarning(KWIN_BLUR) << "Failed to load screen corners shader";
+    }
+
     // Initial config read
     initBlurStrengthValues();
     reconfigure(ReconfigureAll);
@@ -837,6 +894,76 @@ void BlurEffect::reconfigure(ReconfigureFlags flags)
     effects->addRepaintFull();
 }
 
+
+bool BlurEffect::paintScreen(const RenderTarget &renderTarget, const RenderViewport &viewport, int mask, const Region &deviceRegion, LogicalOutput *screen)
+{
+    const bool ok = effects->paintScreen(renderTarget, viewport, mask, deviceRegion, screen);
+    if (!ok || !m_valid || !m_screenCornersPass.shader) return ok;
+
+    const QRectF outputRect = QRectF(viewport.renderRect());
+    const qreal scale = viewport.scale();
+    const QRectF deviceRect = scaledRect(outputRect, scale);
+    const float width = deviceRect.width();
+    const float height = deviceRect.height();
+    const float extent = std::min(float(12.0 * scale), std::min(width, height) * 0.5f);
+    if (!(extent > 0.0f)) return ok;
+
+    GLVertexBuffer *vbo = GLVertexBuffer::streamingBuffer();
+    vbo->reset();
+    vbo->setAttribLayout(std::span(GLVertexBuffer::GLVertex2DLayout), sizeof(GLVertex2D));
+    if (auto result = vbo->map<GLVertex2D>(24)) {
+        auto map = *result;
+        size_t index = 0;
+        const struct {
+            float x0, y0;
+            bool right, bottom;
+        } corners[] = {
+            {0.0f, 0.0f, false, false},
+            {width - extent, 0.0f, true, false},
+            {0.0f, height - extent, false, true},
+            {width - extent, height - extent, true, true},
+        };
+        for (const auto &corner : corners) {
+            const float x0 = corner.x0;
+            const float y0 = corner.y0;
+            const float x1 = x0 + extent;
+            const float y1 = y0 + extent;
+            const auto tex = [&](float x, float y) {
+                return QVector2D(corner.right ? width - x : x, corner.bottom ? height - y : y);
+            };
+            const QVector2D p00(x0, y0);
+            const QVector2D p10(x1, y0);
+            const QVector2D p11(x1, y1);
+            const QVector2D p01(x0, y1);
+            map[index++] = GLVertex2D{p00, tex(x0, y0)};
+            map[index++] = GLVertex2D{p11, tex(x1, y1)};
+            map[index++] = GLVertex2D{p01, tex(x0, y1)};
+            map[index++] = GLVertex2D{p00, tex(x0, y0)};
+            map[index++] = GLVertex2D{p10, tex(x1, y0)};
+            map[index++] = GLVertex2D{p11, tex(x1, y1)};
+        }
+        vbo->unmap();
+    } else {
+        return ok;
+    }
+
+    QMatrix4x4 projection = viewport.projectionMatrix();
+    projection.translate(deviceRect.x(), deviceRect.y());
+    ShaderManager *manager = ShaderManager::instance();
+    manager->pushShader(m_screenCornersPass.shader.get());
+    m_screenCornersPass.shader->setUniform(m_screenCornersPass.mvpMatrixLocation, projection);
+    m_screenCornersPass.shader->setUniform(m_screenCornersPass.extentLocation, extent);
+    m_screenCornersPass.shader->setUniform(m_screenCornersPass.colorLocation,
+        QVector4D(14.0f / 255.0f, 17.0f / 255.0f, 23.0f / 255.0f, 242.0f / 255.0f));
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+    vbo->bindArrays();
+    vbo->draw(GL_TRIANGLES, 0, 24);
+    vbo->unbindArrays();
+    glDisable(GL_BLEND);
+    manager->popShader();
+    return ok;
+}
 
 #if defined(GLASS_WAYLAND)
 void BlurEffect::slotDisplayCorners(const QString &json)

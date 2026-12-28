@@ -72,6 +72,7 @@ jobs:
             tests/test_desktop_diagnostics.py tests/test_theme_switch.py \
             tests/test_installer_wizard.py tests/test_inline_install_restart.py \
             tests/test_dock_context_menu.py tests/test_glass_uniform.py \
+            tests/test_screen_corners.py \
             -k "not test_explicit_update_uses_highest_recommended_release"
 
   staged-icons:
