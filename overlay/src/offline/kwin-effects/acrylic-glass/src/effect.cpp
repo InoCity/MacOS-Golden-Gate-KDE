@@ -2919,7 +2919,9 @@ void BlurEffect::blurSurfaces(const RenderTarget &renderTarget, const RenderView
         topCornerRadius = bottomCornerRadius = 6.0f;
 
     } else if (!w->isFullScreen()) {
-        topCornerRadius = bottomCornerRadius = 22.0f;
+        // Maximized windows stay square; the screen-corner mask above all
+        // windows draws the display contour.
+        topCornerRadius = bottomCornerRadius = w->window()->maximizeMode() == MaximizeFull ? 0.0f : 22.0f;
     }
 
     QRectF surfaceRect = w->frameGeometry();

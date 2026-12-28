@@ -24,3 +24,13 @@ def test_header_declares_screen_corner_pass():
     header = (SOURCE / "effect.h").read_text()
     assert "bool paintScreen(const RenderTarget& renderTarget" in header
     assert "m_screenCornersPass" in header
+
+
+def test_top_bar_does_not_draw_duplicate_screen_corners():
+    qml = (
+        ROOT
+        / "overlay/src/offline/plasmoids/"
+        "org.kde.mac.tahoe.liquid.globalmenu/qml/main.qml"
+    ).read_text()
+    assert 'fillColor: "#f20e1117"' not in qml
+    assert "displayCorners: Qt.size(barTint.cornerExtent, barTint.cornerControlFraction)" in qml

@@ -89,7 +89,7 @@ _REPLACEMENTS = {'src/CMakeLists.txt': [('    KF${QT_MAJOR_VERSION}::ConfigGui',
                      '\n'
                      'bool ShapeCorners::Window::hasRoundCorners() const'),
                     ('    if (isMaximized) {\n        return !Config::disableRoundMaximize();',
-                     '    if (isMaximized) {\n        return true; // Maximized windows keep the theme contour.'),
+                     '    if (isMaximized) {\n        return false; // Maximized windows stay square; the display effect rounds screen corners.'),
                     ('    connect(Config::self(),',
                      "    const auto klass = kwindow->windowClass().section(QLatin1Char(' '), -1);\n"
                      '    nativeFinderEdge = kwindow->isNormalWindow() &&\n'
@@ -116,12 +116,11 @@ _REPLACEMENTS = {'src/CMakeLists.txt': [('    KF${QT_MAJOR_VERSION}::ConfigGui',
                      '    } else {\n'
                      '        m_shader->setUniform(m_shader_radius, 0.F);\n'
                      '    }',
-                     '    // Set shader uniforms based on disabled states. Maximized windows keep\n'
-                     '    // the theme contour on the top pair only; the bottom pair stays square\n'
-                     '    // so the wallpaper never shows below them.\n'
+                     '    // Set shader uniforms based on disabled states. Maximized windows stay\n'
+                     '    // square; the display effect masks the screen corners above everything.\n'
                      '    const float topRadius = window.hasRoundCorners()\n'
                      '        ? static_cast<float>(window.currentConfig.cornerRadius * scale) : 0.F;\n'
-                     '    const float bottomRadius = !window.isMaximized ? topRadius : 0.F;\n'
+                     '    const float bottomRadius = topRadius;\n'
                      '    m_shader->setUniform(m_shader_radius, topRadius);\n'
                      '    m_shader->setUniform(m_shader_bottomRadius, bottomRadius);')],
  'src/shaders/shapecorners.glsl': [('#include "shapecorners_shadows.glsl"',
@@ -509,6 +508,11 @@ _REPLACEMENTS = {'src/CMakeLists.txt': [('    KF${QT_MAJOR_VERSION}::ConfigGui',
                     ("    // If the shader is not valid or the window is not managed or doesn't need the effect, fall back to default.",
                      '    // Clear stale geometry when excluded, disabled, or changing window type.\n'
                      '    kwindow->setProperty("_mttkde_corner_shape_v1", QVariant());\n'
+                     '    // Maximized windows stay square; publish zeros so Liquid Glass does not\n'
+                     '    // round their glass while the display effect masks the screen corners.\n'
+                     '    if (window != nullptr && window->isMaximized) {\n'
+                     '        kwindow->setProperty("_mttkde_corner_shape_v1", QVariantList{0.0, 0.0, 0.0});\n'
+                     '    }\n'
                      '\n'
                      "    // If the shader is not valid or the window is not managed or doesn't need the effect, fall back to default."),
                     ('    // If the window should have rounded corners, adjust the paint and opaque regions.',

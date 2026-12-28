@@ -86,7 +86,9 @@ def test_maximized_shape_corners_patch_keeps_bottom_square(tmp_path):
     assert 'float cornerRadius' in shader
     effect = (source / 'src/Effect.cpp').read_text()
     assert 'roundBottom = rounds && !window->isMaximized' in effect
-    assert 'if (!window->isMaximized)' in effect
+    assert 'window->isMaximized) {\n        kwindow->setProperty("_mttkde_corner_shape_v1", QVariantList{0.0, 0.0, 0.0});' in effect
+    window_cpp = (source / 'src/Window.cpp').read_text()
+    assert 'if (isMaximized) {\n        return false;' in window_cpp
     shader_cpp = (source / 'src/Shader.cpp').read_text()
     assert 'm_shader_bottomRadius' in shader_cpp
-    assert 'const float bottomRadius = !window.isMaximized ? topRadius : 0.F;' in shader_cpp
+    assert 'const float bottomRadius = topRadius;' in shader_cpp
