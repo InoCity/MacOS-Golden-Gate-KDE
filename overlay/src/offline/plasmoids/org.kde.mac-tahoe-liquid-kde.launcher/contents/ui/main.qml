@@ -134,6 +134,10 @@ PlasmoidItem {
         }
         toggleLauncher(anchor);
     }
+    function closeDockApps() {
+        if (appsWindow?.visible) appsWindow.visible = false;
+        if (spotlightWindow?.visible) spotlightWindow.visible = false;
+    }
     readonly property bool siriEnabled: false
     function toggleLauncher(anchor) {
         if (appsWindow?.visible) {

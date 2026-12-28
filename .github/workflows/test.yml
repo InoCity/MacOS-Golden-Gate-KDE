@@ -71,6 +71,7 @@ jobs:
             tests/test_release_update.py tests/test_control_center_links.py \
             tests/test_desktop_diagnostics.py tests/test_theme_switch.py \
             tests/test_installer_wizard.py tests/test_inline_install_restart.py \
+            tests/test_dock_context_menu.py \
             -k "not test_explicit_update_uses_highest_recommended_release"
 
   staged-icons:

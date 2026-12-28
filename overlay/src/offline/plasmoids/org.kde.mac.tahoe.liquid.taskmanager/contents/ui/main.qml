@@ -128,10 +128,27 @@ PlasmoidItem {
     property Task toolTipAreaItem
 
     // Keep an Auto Hide or Dodge Windows panel visible while a task context
-    // menu is open, including over a fullscreen window.
+    // menu is open, including over a fullscreen window. AcceptingInputStatus
+    // also activates the panel, so an active fullscreen window drops below it.
     property int openContextMenus: 0
     function setContextMenuOpen(open: bool): void {
         tasks.openContextMenus = Math.max(0, tasks.openContextMenus + (open ? 1 : -1));
+    }
+
+    // The launcher opens with Meta to reveal the Dock over a fullscreen window.
+    // Close it before a task menu opens so its focus handoff does not dismiss it.
+    // Hold the panel first, so it stays visible while the focus returns.
+    function prepareDockLauncherForMenu(): bool {
+        const launcher = tasks.launcherCell?.applet;
+        if (!launcher?.closeDockApps) {
+            return false;
+        }
+        const open = !!launcher.appsWindow?.visible || !!launcher.spotlightWindow?.visible;
+        if (open) {
+            tasks.setContextMenuOpen(true);
+            launcher.closeDockApps();
+        }
+        return open;
     }
 
     readonly property Component contextMenuComponent: Qt.createComponent("ContextMenu.qml")
@@ -533,7 +550,7 @@ PlasmoidItem {
             target: Plasmoid
             property: "status"
             value: (tasks.openContextMenus > 0
-                ? PlasmaCore.Types.RequiresAttentionStatus
+                ? PlasmaCore.Types.AcceptingInputStatus
                 : (tasksModel.anyTaskDemandsAttention && Plasmoid.configuration.unhideOnAttention
                     ? PlasmaCore.Types.NeedsAttentionStatus : PlasmaCore.Types.PassiveStatus))
             restoreMode: Binding.RestoreBinding
