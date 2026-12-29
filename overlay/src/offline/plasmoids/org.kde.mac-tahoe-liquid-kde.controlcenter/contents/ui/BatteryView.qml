@@ -141,7 +141,7 @@ Page {
         font.pixelSize: 12; opacity: view.adaptiveInk ? 1 : 0.65
         text: view.batteryTimeText()
     }
-    StatusMenuDivider { visible: view.hasProfiles && !view.settingsPage }
+    StatusMenuDivider { visible: view.hasProfiles || !view.settingsPage }
     ControlLabel { text: i18n("Energy Mode"); font.pixelSize: 12; font.weight: Font.DemiBold; opacity: view.adaptiveInk ? 1 : 0.6; Layout.leftMargin: 6; Layout.rightMargin: 6; Layout.topMargin: 4; Layout.bottomMargin: 4; visible: view.hasProfiles && !view.settingsPage }
     // macOS lists the energy modes as menu rows on the same glass, rather
     // than opening a separate opaque list.
@@ -167,9 +167,38 @@ Page {
         }
     }
     WrappedStatusLabel { Layout.fillWidth: true; Layout.leftMargin: 6; Layout.rightMargin: 6; Layout.topMargin: 4; Layout.bottomMargin: 4; visible: plainText.length > 0; plainText: view.profiles.profileError }
-    // Peripheral batteries (mouse, keyboard, headphones) form their own
-    // section, laid out like the Battery heading: the name on the left, the
-    // level bar and percentage on the right.
+    // Notebook actions stay with the notebook's own status and Energy Mode,
+    // above any connected device, so they do not read as device controls.
+    ColumnLayout {
+        objectName: "batteryActions"
+        visible: !view.settingsPage
+        Layout.fillWidth: true
+        Layout.topMargin: 2
+        spacing: 2
+        SettingsLink {
+            objectName: "batterySettingsLink"
+            Layout.fillWidth: true
+            text: i18n("Battery Settings…"); module: "kcm_powerdevilprofilesconfig"; section: "battery"; openSettingsSection: view.openSettingsSection
+            implicitHeight: 36
+            icon.name: ""
+            leftPadding: 6; rightPadding: 6
+            background: Rectangle { radius: 8; color: Kirigami.Theme.textColor; opacity: parent.hovered || parent.activeFocus ? 0.10 : 0 }
+            contentItem: ControlLabel { text: parent.text; verticalAlignment: Text.AlignVCenter }
+        }
+        // Info Center's Energy page: capacity, health, cycles and history.
+        SettingsLink {
+            objectName: "energyInformationLink"
+            Layout.fillWidth: true
+            text: i18n("Energy Information…"); module: "kcm_energyinfo"
+            implicitHeight: 36
+            icon.name: ""
+            leftPadding: 6; rightPadding: 6
+            background: Rectangle { radius: 8; color: Kirigami.Theme.textColor; opacity: parent.hovered || parent.activeFocus ? 0.10 : 0 }
+            contentItem: ControlLabel { text: parent.text; verticalAlignment: Text.AlignVCenter }
+        }
+    }
+    // Peripheral batteries (mouse, keyboard, headphones) form a separate
+    // Devices section after the notebook controls.
     property int peripheralCount: 0
     function countPeripherals() {
         let count = 0;
@@ -177,6 +206,13 @@ Page {
         peripheralCount = count;
     }
     StatusMenuDivider { visible: view.peripheralCount > 0 }
+    ControlLabel {
+        objectName: "peripheralHeading"
+        text: i18n("Devices")
+        visible: view.peripheralCount > 0
+        font.pixelSize: 12; font.weight: Font.DemiBold; opacity: view.adaptiveInk ? 1 : 0.6
+        Layout.leftMargin: 6; Layout.rightMargin: 6; Layout.topMargin: 4; Layout.bottomMargin: 2
+    }
     Repeater {
         id: peripherals
         model: view.battery
@@ -210,28 +246,5 @@ Page {
                 opacity: view.adaptiveInk ? 1 : 0.65
             }
         }
-    }
-    StatusMenuDivider { visible: !view.settingsPage }
-    SettingsLink {
-        visible: !view.settingsPage
-        Layout.fillWidth: true
-        text: i18n("Battery Settings…"); module: "kcm_powerdevilprofilesconfig"; section: "battery"; openSettingsSection: view.openSettingsSection
-        implicitHeight: 36
-        icon.name: ""
-        leftPadding: 6; rightPadding: 6
-        background: Rectangle { radius: 8; color: Kirigami.Theme.textColor; opacity: parent.hovered || parent.activeFocus ? 0.10 : 0 }
-        contentItem: ControlLabel { text: parent.text; verticalAlignment: Text.AlignVCenter }
-    }
-    // Info Center's Energy page: capacity, health, cycles and history.
-    SettingsLink {
-        objectName: "energyInformationLink"
-        visible: !view.settingsPage
-        Layout.fillWidth: true
-        text: i18n("Energy Information…"); module: "kcm_energyinfo"
-        implicitHeight: 36
-        icon.name: ""
-        leftPadding: 6; rightPadding: 6
-        background: Rectangle { radius: 8; color: Kirigami.Theme.textColor; opacity: parent.hovered || parent.activeFocus ? 0.10 : 0 }
-        contentItem: ControlLabel { text: parent.text; verticalAlignment: Text.AlignVCenter }
     }
 }
