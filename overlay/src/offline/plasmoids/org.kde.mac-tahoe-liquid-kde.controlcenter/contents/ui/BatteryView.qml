@@ -175,6 +175,7 @@ Page {
         Layout.topMargin: 2
         spacing: 2
         SettingsLink {
+            id: batterySettingsLink
             objectName: "batterySettingsLink"
             Layout.fillWidth: true
             text: i18n("Battery Settings…"); module: "kcm_powerdevilprofilesconfig"; section: "battery"; openSettingsSection: view.openSettingsSection
@@ -182,10 +183,19 @@ Page {
             icon.name: ""
             leftPadding: 6; rightPadding: 6
             background: Rectangle { radius: 8; color: Kirigami.Theme.textColor; opacity: parent.hovered || parent.activeFocus ? 0.10 : 0 }
-            contentItem: ControlLabel { text: parent.text; verticalAlignment: Text.AlignVCenter }
+            contentItem: RowLayout {
+                spacing: 4
+                ControlLabel { id: batterySettingsLabel; text: batterySettingsLink.text; verticalAlignment: Text.AlignVCenter; Layout.fillWidth: true }
+                Kirigami.Icon {
+                    source: Style.symbol("mac-chevron-right"); isMask: true
+                    color: batterySettingsLabel.color; opacity: 0.65
+                    implicitWidth: 12; implicitHeight: 12
+                }
+            }
         }
         // Info Center's Energy page: capacity, health, cycles and history.
         SettingsLink {
+            id: energyInformationLink
             objectName: "energyInformationLink"
             Layout.fillWidth: true
             text: i18n("Energy Information…"); module: "kcm_energyinfo"
@@ -193,7 +203,15 @@ Page {
             icon.name: ""
             leftPadding: 6; rightPadding: 6
             background: Rectangle { radius: 8; color: Kirigami.Theme.textColor; opacity: parent.hovered || parent.activeFocus ? 0.10 : 0 }
-            contentItem: ControlLabel { text: parent.text; verticalAlignment: Text.AlignVCenter }
+            contentItem: RowLayout {
+                spacing: 4
+                ControlLabel { id: energyInformationLabel; text: energyInformationLink.text; verticalAlignment: Text.AlignVCenter; Layout.fillWidth: true }
+                Kirigami.Icon {
+                    source: Style.symbol("mac-chevron-right"); isMask: true
+                    color: energyInformationLabel.color; opacity: 0.65
+                    implicitWidth: 12; implicitHeight: 12
+                }
+            }
         }
     }
     // Peripheral batteries (mouse, keyboard, headphones) form a separate
