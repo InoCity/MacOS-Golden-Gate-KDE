@@ -176,9 +176,6 @@ msgstr "الشبكات المعروفة"
 msgid "Light"
 msgstr "فاتح"
 
-msgid "Light Mode"
-msgstr "الوضع الخفيف"
-
 msgid "Low Power"
 msgstr "طاقة منخفضة"
 

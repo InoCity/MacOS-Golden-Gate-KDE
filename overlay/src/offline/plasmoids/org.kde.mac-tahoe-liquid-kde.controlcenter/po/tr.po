@@ -176,9 +176,6 @@ msgstr "Bilinen Ağlar"
 msgid "Light"
 msgstr "Açık"
 
-msgid "Light Mode"
-msgstr "Hafif Mod"
-
 msgid "Low Power"
 msgstr "Düşük Güç"
 

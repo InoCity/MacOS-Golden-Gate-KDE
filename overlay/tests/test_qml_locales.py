@@ -39,5 +39,4 @@ def test_every_qml_and_kcm_message_has_a_locale_entry():
                 if message not in catalog or (plural and plural not in catalog)
             })
             assert not missing, f"{path.stem} {widget}: {missing[:10]}"
-        assert catalog["Light Mode"]
         assert catalog["Spotlight"] == "Spotlight"

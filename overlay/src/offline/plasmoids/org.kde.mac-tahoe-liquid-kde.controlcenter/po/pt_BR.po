@@ -176,9 +176,6 @@ msgstr "Redes conhecidas"
 msgid "Light"
 msgstr "Clara"
 
-msgid "Light Mode"
-msgstr "Modo leve"
-
 msgid "Low Power"
 msgstr "Pouca Energia"
 

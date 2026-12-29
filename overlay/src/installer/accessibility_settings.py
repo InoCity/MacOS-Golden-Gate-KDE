@@ -59,25 +59,6 @@ def accessibility_page(window):
 
     controls = {}
 
-    from light_mode import apply as apply_light_mode, enabled as light_mode_enabled
-
-    light_mode = SettingsSwitch(window.t("Light Mode"))
-    light_mode.setObjectName("lightMode")
-    light_mode.setFont(label_font)
-    light_mode.setToolTip(window.t("Turn off blur, rounded corners and animations to save resources."))
-    light_mode.setChecked(light_mode_enabled())
-    layout.addWidget(light_mode)
-
-    def save_light_mode(checked):
-        try:
-            apply_light_mode(checked)
-            status.setText(window.t("Saved"))
-        except (RuntimeError, ValueError, OSError) as error:
-            status.setText(window.t(str(error)))
-        status.show()
-
-    light_mode.toggled.connect(save_light_mode)
-
     def current(key):
         for values in widgets.values():
             if isinstance(values, dict) and key in values:

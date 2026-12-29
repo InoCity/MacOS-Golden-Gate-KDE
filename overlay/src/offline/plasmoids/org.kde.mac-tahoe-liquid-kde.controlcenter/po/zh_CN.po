@@ -176,9 +176,6 @@ msgstr "已知网络"
 msgid "Light"
 msgstr "浅色"
 
-msgid "Light Mode"
-msgstr "轻量模式"
-
 msgid "Low Power"
 msgstr "低电量"
 

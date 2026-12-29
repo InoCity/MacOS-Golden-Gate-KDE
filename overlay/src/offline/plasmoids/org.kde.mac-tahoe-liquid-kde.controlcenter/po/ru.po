@@ -176,9 +176,6 @@ msgstr "Известные сети"
 msgid "Light"
 msgstr "Светлый"
 
-msgid "Light Mode"
-msgstr "Лёгкий режим"
-
 msgid "Low Power"
 msgstr "Энергосбережение"
 

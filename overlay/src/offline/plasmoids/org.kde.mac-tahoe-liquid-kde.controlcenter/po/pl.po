@@ -176,9 +176,6 @@ msgstr "Znane sieci"
 msgid "Light"
 msgstr "Jasny"
 
-msgid "Light Mode"
-msgstr "Tryb lekki"
-
 msgid "Low Power"
 msgstr "Niska moc"
 

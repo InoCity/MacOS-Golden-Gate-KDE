@@ -77,11 +77,9 @@ def install(source, *, enabled=True):
     notifier = shlex.join((sys.executable, str(source / "src/scripts/release_updates.py")))
     compat = shlex.join((sys.executable, str(source / "src/scripts/kwin_plugin_compat.py")))
     personalization = shlex.join((sys.executable, str(source / "src/scripts/personalization_settings.py")))
-    light_mode = shlex.join((sys.executable, str(source / "src/scripts/light_mode.py")))
     script = (f"#!/bin/sh\n{BINARY_MARKER}\n"
               + "if [ \"$1\" = --available ]; then exec " + available + "; fi\n"
               + 'case "$1" in --watch-updates) exec ' + notifier + ' --watch;; --notify-updates) exec ' + notifier + ' --notify;; --kwin-compat) exec ' + compat + ' --notify;; esac\n'
-              + 'case "$1" in --light-mode) exec ' + light_mode + ' "$@";; esac\n'
               + 'case "$1" in --view-state|--view-material|--view-opacity|--reduce-transparency) exec ' + personalization + ' "$@";; esac\n'
               + "exec " + command + "\n")
     atomic_write(binary, script.encode())

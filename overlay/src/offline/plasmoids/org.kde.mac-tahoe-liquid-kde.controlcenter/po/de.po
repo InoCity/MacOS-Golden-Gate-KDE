@@ -176,9 +176,6 @@ msgstr "Bekannte Netzwerke"
 msgid "Light"
 msgstr "Hell"
 
-msgid "Light Mode"
-msgstr "Leichter Modus"
-
 msgid "Low Power"
 msgstr "Stromsparmodus"
 

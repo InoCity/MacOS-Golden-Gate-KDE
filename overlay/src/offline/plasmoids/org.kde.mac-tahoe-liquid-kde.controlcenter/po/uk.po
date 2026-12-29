@@ -176,9 +176,6 @@ msgstr "Відомі мережі"
 msgid "Light"
 msgstr "Світла"
 
-msgid "Light Mode"
-msgstr "Полегшений режим"
-
 msgid "Low Power"
 msgstr "Економія енергії"
 

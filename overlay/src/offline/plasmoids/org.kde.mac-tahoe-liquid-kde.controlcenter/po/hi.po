@@ -176,9 +176,6 @@ msgstr "ज्ञात नेटवर्क"
 msgid "Light"
 msgstr "हल्का"
 
-msgid "Light Mode"
-msgstr "हल्का मोड"
-
 msgid "Low Power"
 msgstr "कम शक्ति"
 

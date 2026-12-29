@@ -176,9 +176,6 @@ msgstr "Bekende netwerken"
 msgid "Light"
 msgstr "Licht"
 
-msgid "Light Mode"
-msgstr "Lichte modus"
-
 msgid "Low Power"
 msgstr "Laag vermogen"
 

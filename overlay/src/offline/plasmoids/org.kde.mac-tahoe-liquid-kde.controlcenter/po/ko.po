@@ -176,9 +176,6 @@ msgstr "알려진 네트워크"
 msgid "Light"
 msgstr "밝게"
 
-msgid "Light Mode"
-msgstr "경량 모드"
-
 msgid "Low Power"
 msgstr "낮은 전력"
 

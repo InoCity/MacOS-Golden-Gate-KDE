@@ -23,7 +23,6 @@ Page {
             {key:"showMirroring", label:i18n("Screen Mirroring")},
             {key:"showDarkMode", label:i18n("Dark Mode")},
             {key:"showScreenshot", label:i18n("Screenshot")},
-            {key:"showLightMode", label:i18n("Light Mode")},
             {key:"showFocus", label:i18n("Focus")},
             {key:"showNotifications", label:i18n("Notifications")},
             {key:"showSettings", label:i18n("Bluetooth Settings…")},
