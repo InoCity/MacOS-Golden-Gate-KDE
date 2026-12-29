@@ -141,8 +141,8 @@ Page {
         font.pixelSize: 12; opacity: view.adaptiveInk ? 1 : 0.65
         text: view.batteryTimeText()
     }
-    StatusMenuDivider { visible: view.hasProfiles || !view.settingsPage }
-    ControlLabel { text: i18n("Energy Mode"); font.pixelSize: 12; font.weight: Font.DemiBold; opacity: view.adaptiveInk ? 1 : 0.6; Layout.leftMargin: 6; Layout.rightMargin: 6; Layout.topMargin: 4; Layout.bottomMargin: 4; visible: view.hasProfiles && !view.settingsPage }
+    StatusMenuDivider {}
+    ControlLabel { text: i18n("Energy Mode"); font.pixelSize: 12; font.weight: Font.DemiBold; opacity: view.adaptiveInk ? 1 : 0.6; Layout.leftMargin: 6; Layout.rightMargin: 6; Layout.topMargin: 4; Layout.bottomMargin: 4; visible: view.hasProfiles }
     // macOS lists the energy modes as menu rows on the same glass, rather
     // than opening a separate opaque list.
     function profileSymbol(profile) { return Style.energySymbol(profile) }
@@ -150,7 +150,7 @@ Page {
         objectName: "powerProfile"
         Layout.fillWidth: true
         spacing: view.spacing
-        visible: view.hasProfiles && !view.settingsPage
+        visible: view.hasProfiles
         Accessible.name: i18n("Energy mode")
         Repeater {
             model: view.profiles.profiles
@@ -171,7 +171,6 @@ Page {
     // above any connected device, so they do not read as device controls.
     ColumnLayout {
         objectName: "batteryActions"
-        visible: !view.settingsPage
         Layout.fillWidth: true
         Layout.topMargin: 2
         spacing: 2
