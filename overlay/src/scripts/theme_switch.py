@@ -1083,6 +1083,43 @@ def _current_wallpaper_image() -> Path | None:
     return None
 
 
+def current_wallpaper_choice() -> tuple[str, str] | None:
+    """Map the active Plasma wallpaper to the matching Settings option.
+
+    KDE's wallpaper dialog writes directly to the desktop containment, so the
+    settings window must read that source instead of trusting an older saved
+    Liquid KDE choice. Returns (choice, path) for an image wallpaper.
+    """
+    from urllib.parse import unquote, urlparse
+
+    data_home = Path(os.environ.get("XDG_DATA_HOME") or
+                     str(Path.home() / ".local/share"))
+    base = data_home / "wallpapers"
+    for entry in _wallpapers_from_config():
+        if entry.get("plugin", "org.kde.image") != "org.kde.image":
+            continue
+        image = str(entry.get("image", "")).strip()
+        if not image:
+            continue
+        raw = image
+        if raw.startswith("file:"):
+            parsed = urlparse(raw)
+            if parsed.scheme == "file" and parsed.netloc in ("", "localhost"):
+                raw = unquote(parsed.path)
+        candidate = Path(raw).expanduser()
+        for key, pair in WALLPAPER_PAIRS.items():
+            if any(candidate == base / name or (base / name) in candidate.parents
+                   for name in pair):
+                return key, ""
+        for package, key in LEGACY_WALLPAPER_PACKAGES.items():
+            if candidate == base / package or (base / package) in candidate.parents:
+                return key, ""
+        path = _wallpaper_image_file(image)
+        if path is not None:
+            return "custom", str(path)
+    return None
+
+
 def _capture_wallpapers_with_retry(*, attempts: int = 4,
                                    wait_seconds: int = 5) -> list[dict[str, object]]:
     # Plasma may answer before its desktop containments finish restoring.

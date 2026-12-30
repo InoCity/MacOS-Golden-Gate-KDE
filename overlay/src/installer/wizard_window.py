@@ -727,6 +727,19 @@ class InstallerWindow(WizardPagesMixin, OpaqueSurface):
             self.choices["desktop_widget_selection"] = list(dict.fromkeys(
                 self.choices["desktop_widget_selection"] + active_desktop_widgets()))
         self.choices.update(reset_layout=False, wallpaper_explicit=False, appearance_explicit=False)
+        from theme_switch import current_wallpaper_choice
+        detected = current_wallpaper_choice()
+        if detected:
+            choice, path = detected
+            saved_path = Path(self.choices.get("wallpaper_path", ""))
+            keep_custom_source = (
+                choice == "custom" and self.choices.get("wallpaper") == "custom"
+                and saved_path.is_file()
+                and Path(path).name == "wallpaper"
+                and Path(path).parent.name == "MacTahoe-Custom")
+            self.choices["wallpaper"] = choice
+            if choice == "custom" and not keep_custom_source:
+                self.choices["wallpaper_path"] = path
         from material_templates import live_blend
         self.choices["material_blend"] = live_blend(self.choices)
         self.sync_appearance_choice()
