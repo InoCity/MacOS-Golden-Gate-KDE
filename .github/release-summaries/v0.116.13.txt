@@ -1,0 +1,1 @@
+Adds rounded screen corners on the desktop and fullscreen, refreshes the glass of Dock, menus and Launcher, fixes the battery sections in Control Center and Settings, detects wallpapers set in KDE wallpaper settings, and removes the broken Light Mode toggle.

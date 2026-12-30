@@ -6,6 +6,14 @@
   A REWRITE BASED ON THIS IMPLEMENTATION STILL DRAWS ON GOLDEN GATE. CREDIT THE SOURCE.
 -->
 
+# v0.116.13
+
+- Draw rounded corners on all four screen corners over the desktop, maximized windows and fullscreen, keep maximized window top corners rounded, and remove doubled corner outlines.
+- Match Dock, menus and Launcher glass to the Control Center glass, and keep the Dock and task context menu open over fullscreen.
+- Remove the Light Mode toggle that did not work and could not be hidden.
+- Redesign the Battery sections in Control Center and Settings so notebook Energy Mode and settings links stay above the Devices section, with redirect chevrons on the settings links.
+- Detect custom wallpapers set through KDE's own wallpaper settings in the Settings Desktop page.
+
 # v0.116.12
 
 - Fix the installed `mac-tahoe-theme-switch` failing with `ModuleNotFoundError: No module named 'theme_gtk'` after the v0.116.10 split. The GTK helpers live in `theme_switch.py` again and `theme_gtk.py` only re-exports them.

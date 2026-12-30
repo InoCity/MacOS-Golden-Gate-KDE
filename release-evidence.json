@@ -1,23 +1,27 @@
 {
-  "version": "0.116.12",
+  "version": "0.116.13",
   "gallery_commit": "66753111c2a5499538bf8a009073f5b2ea27b56c",
-  "scope": "Fork bug fix release: keep the standalone installed mac-tahoe-theme-switch self-contained after the theme_gtk split. Move the GTK 4 helpers back into theme_switch.py and keep theme_gtk.py as a re-export.",
+  "scope": "Fork experimental feature release: rounded screen corners on desktop, maximized windows and fullscreen; glass refresh for Dock, menus and Launcher; removal of the broken Light Mode toggle; Battery section redesign in Control Center and Settings with redirect chevrons; KDE wallpaper detection in the Settings Desktop page.",
   "checks": [
     {
-      "command": "Overlay tests on prepared cache 8c2bc92ca22484dea246: QT_QPA_PLATFORM=offscreen LC_ALL=C LANG=C python3 -m pytest -q -p no:cacheprovider tests/test_module_split.py tests/test_theme_switch.py -> 126 passed.",
+      "command": "QT_QPA_PLATFORM=offscreen LC_ALL=C LANG=C PYTHONPATH=overlay/src/scripts:.source/src/scripts python3 -m pytest -q -p no:cacheprovider overlay/tests/test_control_center_links.py overlay/tests/test_wallpaper_detection.py overlay/tests/test_glass_uniform.py overlay/tests/test_dock_context_menu.py overlay/tests/test_screen_corners.py tests/test_workflows.py -> 16 passed, 1 skipped.",
       "result": "passed"
     },
     {
-      "command": "Standalone installation check: generated mac-tahoe-theme-switch with standalone_source in a temporary HOME and ran it with an empty PYTHONPATH -> logs returned exit code 0 with no missing module.",
+      "command": "PYTHONPATH=overlay/src/scripts:.source/src/scripts MTTKDE_ROUNDED_CORNERS_ARCHIVE=... pytest -q -p no:cacheprovider overlay/tests/test_maximized_corners.py -k patch_keeps_bottom -> 1 passed.",
       "result": "passed"
     },
     {
-      "command": "git diff --check ok; py_compile of changed Python files ok; release evidence source fingerprint matches.",
+      "command": "Live desktop checks: current_wallpaper_choice() returned ('custom', '/home/kxe/Imagens/Wallpaper/1408060.jpg'); liquidglass and kwin4_effect_shapecorners loaded in KWin; plasmashell restarted after Control Center changes.",
+      "result": "passed"
+    },
+    {
+      "command": "git diff --check ok; py_compile of changed Python files ok.",
       "result": "passed"
     }
   ],
   "captures": [],
-  "approval": "On 2026-12-27 the maintainer reported the v0.116.10 theme switch traceback from the experimental update and requested fixing it and publishing.",
-  "coverage_limits": "Automated checks and a temporary standalone run only; the real-machine installer update and the live desktop theme switch were not run here because no KDE/Plasma desktop is available. The release stays on the experimental channel because it follows the v0.116.11 experimental update and the unshipped v0.116.11 feature.",
-  "source_sha256": "f04308cf550a610ca4ed3de17cccfe916aa84bad198cf969da386489eb4721e4"
+  "approval": "On 2026-12-29 the maintainer approved the Control Center battery redesign, requested the Settings battery redesign, chevrons and KDE wallpaper detection, and authorized pushing and publishing an experimental release. Visual changes were reviewed by the maintainer on the live desktop.",
+  "coverage_limits": "Focused wrapper and overlay tests plus live desktop checks on the maintainer machine; no clean VM qualification or full installer upgrade was run for this release. Release stays experimental because v0.116.13 is not listed in .github/recommended-releases.",
+  "source_sha256": "17a5a6a946b2da12b7d7ee972441942bfa2b547ffdaab52fc34aaf069547c68a"
 }

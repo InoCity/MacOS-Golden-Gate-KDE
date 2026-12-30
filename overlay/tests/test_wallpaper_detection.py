@@ -9,6 +9,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src/scripts"))
+fallback = ROOT.parent / ".source/src/scripts"
+if fallback.is_dir():
+    sys.path.insert(0, str(fallback))
 
 
 def test_current_wallpaper_choice_detects_kde_custom_image(monkeypatch, tmp_path):
